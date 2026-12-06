@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// Aturan keamanan Arisan 2026
+// - Hanya pemilik dan pengurus yang terdaftar (koleksi pengurus/{email}) yang bisa membaca & mengubah data.
+// - Email wajib sudah diverifikasi.
+// - Hanya pemilik (dan pengurus berperan "admin") yang bisa menambah atau menghapus pengurus.
+// - Email yang belum didaftarkan tidak bisa membaca apa pun.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Email pemilik (huruf kecil). Bisa lebih dari satu: ['a@gmail.com', 'b@gmail.com']
+    function ownerEmails() { return ['robbani.zuhal@gmail.com']; }
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function pengurusPath() { return /databases/$(database)/documents/pengurus/$(myEmail()); }
+    function isOwner() { return signedIn() && myEmail() in ownerEmails(); }
+    function isPengurus() { return isOwner() || (signedIn() && exists(pengurusPath())); }
+    function isAdmin() {
+      return isOwner() || (signedIn() && exists(pengurusPath()) && get(pengurusPath()).data.peran == 'admin');
+    }
+
+    match /pengurus/{email} {
+      allow get: if signedIn() && (email == myEmail() || isPengurus());
+      allow list: if isPengurus();
+      allow create, update: if isAdmin()
+        && email == email.lower()
+        && request.resource.data.peran in ['pengurus', 'admin'];
+      allow delete: if isAdmin();
+    }
+
+    match /arisan/{doc} {
+      allow read: if isPengurus();
+      allow write: if isPengurus() && doc in ['pengaturan', 'peserta'];
+    }
+
+    match /bulan/{bulan} {
+      allow read: if isPengurus();
+      allow write: if isPengurus() && bulan.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+  }
+}
