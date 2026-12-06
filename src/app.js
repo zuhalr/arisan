@@ -17,7 +17,7 @@ const merge=(a,b)=>{if(!isObj(b))return b==null?a:b;const o=isObj(a)?{...a}:{};f
 const ls={get(k,d){try{const v=localStorage.getItem('arisan.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('arisan.'+k,JSON.stringify(v))}catch(e){}}};
 const DEF={nama:'Arisan 2026',iuran:100000,hadiah:1980000,perBulan:4,konsumsi:10000,mulai:today,tuanRumah:true};
 
-const S={cfg:null,peserta:null,bulan:{},exists:{},db:null,mem:false,canWrite:false,user:null,peran:null,admin:false,pengurus:[],loaded:{cfg:false,ps:false,bl:false},
+const S={noteId:null,cfg:null,peserta:null,bulan:{},exists:{},db:null,mem:false,canWrite:false,user:null,peran:null,admin:false,pengurus:[],loaded:{cfg:false,ps:false,bl:false},
   M:null,view:'kocokan',absent:{},drawn:null,busy:false,sound:ls.get('sound',true),onlyPaid:ls.get('onlyPaid',false),iF:'all',pF:'all',editId:null};
 const Q={};
 const cfg=()=>({...DEF,...(S.cfg||{})});
@@ -169,13 +169,18 @@ function drawIuran(){
   setHTML($('#iList'),list.map(p=>{const b=bay[p.id]||{},paid=(b.c||0)+(b.t||0),[cl,tx]=statusOf(sal[p.id],paid);i++;
     return `<div class="row" data-id="${esc(p.id)}"><div class="who"><span class="no">${i}</span><div><b>${esc(p.nama)}</b><span class="st ${cl}">${tx}</span>${b.n?` <small>· ${esc(b.n)}</small>`:''}</div></div>
     <div class="pay">${ro?`<span class="st">${paid?rp(paid)+(b.c?' cash':' transfer'):'—'}</span>`:`<button class="pm ${b.c?'on':''}" data-a="c" aria-pressed="${!!b.c}">Cash</button><button class="pm ${b.t?'on':''}" data-a="t" aria-pressed="${!!b.t}">TF</button>
-    ${paid?`<div class="amt"><button data-a="m" aria-label="Kurangi">−</button><span>${rp(paid)}</span><button data-a="p" aria-label="Tambah">+</button></div>`:''}`}</div></div>`}).join('')||'<p class="mute">Tidak ada peserta yang cocok.</p>');
+    ${paid?`<div class="amt"><button data-a="m" aria-label="Kurangi">−</button><span>${rp(paid)}</span><button data-a="p" aria-label="Tambah">+</button></div>`:''}<button class="pm" data-a="n" aria-label="Catatan pembayaran">Catatan</button>`}</div>
+    ${S.noteId===p.id?`<form class="nf" data-note="${esc(p.id)}"><input class="in" name="n" value="${esc(b.n||'')}" placeholder="mis. titipan Desember, transfer ke Bu Muji" aria-label="Catatan pembayaran ${esc(p.nama)}"><button class="btn pri">Simpan</button><button type="button" class="btn" data-ncancel>Batal</button></form>`:''}</div>`}).join('')||'<p class="mute">Tidak ada peserta yang cocok.</p>');
 }
-$('#iList').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.row').dataset.id,c=cfg(),k=S.M;
+$('#iList').addEventListener('click',e=>{if(e.target.closest('[data-ncancel]')){S.noteId=null;document.activeElement?.blur();drawIuran();return}
+  const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.row').dataset.id,c=cfg(),k=S.M;
+  if(b.dataset.a==='n'){S.noteId=S.noteId===id?null:id;drawIuran();setTimeout(()=>document.querySelector('#iList .nf input')?.focus(),30);return}
   const cur=(mon(k).bayar||{})[id]||{},x={c:cur.c||0,t:cur.t||0},a=b.dataset.a;
   if(a==='c'){if(x.c)x.c=0;else{x.c=x.t||c.iuran;x.t=0}}else if(a==='t'){if(x.t)x.t=0;else{x.t=x.c||c.iuran;x.c=0}}
   else if(a==='p'){if(x.c)x.c+=c.iuran;else if(x.t)x.t+=c.iuran;else x.c=c.iuran}else if(a==='m'){if(x.c)x.c=Math.max(0,x.c-c.iuran);else x.t=Math.max(0,x.t-c.iuran)}
   save(pathOf(k),{bayar:{[id]:x}})});
+$('#iList').addEventListener('submit',e=>{e.preventDefault();const f=e.target,id=f.dataset.note,v=f.n.value.trim();S.noteId=null;document.activeElement?.blur();
+  save(pathOf(S.M),{bayar:{[id]:{n:v}}});toast(v?'Catatan disimpan':'Catatan dihapus')});
 $('#iSearch').addEventListener('input',()=>drawIuran());
 $('#iFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.iF=b.dataset.f;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===b);drawIuran()});
 $('#iCopy').addEventListener('click',async()=>{const k=S.M,sal=saldo(k),l=sorted().filter(p=>(owes(p,k)||(mon(k).bayar||{})[p.id])&&sal[p.id]<0);
