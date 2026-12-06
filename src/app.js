@@ -15,9 +15,9 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 const merge=(a,b)=>{if(!isObj(b))return b==null?a:b;const o=isObj(a)?{...a}:{};for(const k in b)o[k]=merge(o[k],b[k]);return o};
 const ls={get(k,d){try{const v=localStorage.getItem('arisan.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('arisan.'+k,JSON.stringify(v))}catch(e){}}};
-const DEF={nama:'Arisan 2026',iuran:100000,hadiah:1980000,perBulan:4,konsumsi:10000,mulai:today,tuanRumah:true};
+const DEF={nama:'Arisan 2026',iuran:100000,hadiah:1980000,perBulan:4,konsumsi:10000,mulai:today,tuanRumah:true,modeTR:'pilih'};
 
-const S={noteId:null,cfg:null,peserta:null,bulan:{},exists:{},db:null,mem:false,canWrite:false,user:null,peran:null,admin:false,pengurus:[],loaded:{cfg:false,ps:false,bl:false},
+const S={noteId:null,trEdit:null,cfg:null,peserta:null,bulan:{},exists:{},db:null,mem:false,canWrite:false,user:null,peran:null,admin:false,pengurus:[],loaded:{cfg:false,ps:false,bl:false},
   M:null,view:'kocokan',absent:{},drawn:null,busy:false,sound:ls.get('sound',true),onlyPaid:ls.get('onlyPaid',false),iF:'all',pF:'all',editId:null};
 const Q={};
 const cfg=()=>({...DEF,...(S.cfg||{})});
@@ -60,7 +60,9 @@ const hostOf=k=>(mon(k).menang||[])[0];
 function tempatOf(k){const m=mon(k),h=cfg().tuanRumah&&hostOf(k)&&byId(hostOf(k));return m.tempat||(h?'Rumah '+h.nama:'')}
 /* sasaran kocokan berikutnya: nama pertama yang keluar = tuan rumah (Arisan 1) bulan depan, lalu sisa pemenang bulan ini */
 function target(k){const n=(mon(k).menang||[]).length,q=quota(k),nk=nextK(k),pool=eligible().length;
-  if(cfg().tuanRumah&&!(mon(nk).menang||[]).length&&pool>Math.max(0,q-n))return{k:nk,no:1,host:true};
+  const c=cfg();
+  if(c.tuanRumah&&c.modeTR==='kocok'&&!(mon(nk).menang||[]).length&&pool>Math.max(0,q-n))return{k:nk,no:1,host:true};
+  if(c.tuanRumah&&c.modeTR!=='kocok'&&n===0)return{k,no:1,host:false,needHost:true};
   return n<q?{k,no:n+1,host:false}:null}
 
 /* ---- tampilan ---- */
@@ -99,17 +101,22 @@ function drawKocok(){
   const pap=$('#paper'),tl=t=>t.host?'tuan rumah '+lab(t.k)+' (Arisan 1 bulan itu)':'Arisan ke-'+t.no+' '+lab(t.k);
   if(!S.busy){
     if(S.drawn&&S.tgt){const p=byId(S.drawn);$('#pK').textContent='Keluar untuk '+tl(S.tgt);$('#pName').textContent=p?p.nama:'—';pap.className='paper'}
+    else if(tg&&tg.needHost){pap.className='paper idle';$('#pK').textContent='Tentukan dulu tuan rumah '+lab(k);$('#pName').textContent='Pilih nama di baris Arisan 1'}
     else{pap.className='paper idle';$('#pK').textContent=tg?'Berikutnya: '+tl(tg):'Kocokan bulan ini lengkap';
       $('#pName').textContent=!plist().length?'Belum ada peserta':!tg?'Semua pemenang sudah keluar':pool.length?'Tekan tombol Kocok':'Gelas kosong'}}
   $('#kActs').innerHTML=S.drawn&&!S.busy
     ?`<button class="kocok" data-k="ok">${S.tgt.host?'Sahkan jadi tuan rumah '+BLN[idx(S.tgt.k)%12]:'Sahkan jadi Arisan ke-'+S.tgt.no}</button><button class="btn" data-k="back">Masukkan lagi ke gelas</button>`
-    :`<button class="kocok" data-k="go" ${S.busy||!tg||!pool.length||ro?'disabled':''}>${S.busy?'Mengocok…':'Kocok!'}</button>${ro?'<span class="sub">Mode lihat saja</span>':''}`;
+    :`<button class="kocok" data-k="go" ${S.busy||!tg||tg.needHost||!pool.length||ro?'disabled':''}>${S.busy?'Mengocok…':'Kocok!'}</button>${ro?'<span class="sub">Mode lihat saja</span>':''}`;
   $('#qN').textContent=q;$('#qMinus').disabled=ro||S.busy||q<=Math.max(1,menang.length);$('#qPlus').disabled=ro||S.busy||q>=12;
-  let sl='';for(let i=0;i<Math.max(q,menang.length);i++){const id=menang[i],p=id&&byId(id);
-    sl+=`<li class="${p?'':'empty'}"><span class="k">Arisan ${i+1}</span><span class="n">${p?esc(p.nama):'belum dikocok'}${host&&i===0?' <small class="tag">tuan rumah</small>':''}</span>${p&&!ro?`<button data-undo="${k}|${i}">batalkan</button>`:''}</li>`}
+  const pilih=host&&c.modeTR!=='kocok',bebas=sorted().filter(p=>p.aktif&&!w[p.id]);
+  const trForm=kk=>`<form class="trf" data-tr="${kk}"><select class="in" name="id" aria-label="Pilih tuan rumah ${esc(lab(kk))}" required><option value="">Pilih nama…</option>${bebas.map(p=>`<option value="${esc(p.id)}">${esc(p.nama)}</option>`).join('')}</select><button class="btn light">Simpan</button><button type="button" class="btn" data-trcancel>Batal</button></form>`;
+  let sl='';for(let i=0;i<Math.max(q,menang.length);i++){const id=menang[i],p=id&&byId(id),setHost=!p&&i===0&&pilih&&!ro;
+    if(setHost&&S.trEdit===k){sl+=`<li class="empty edit"><span class="k">Arisan 1</span>${trForm(k)}</li>`;continue}
+    sl+=`<li class="${p?'':'empty'}"><span class="k">Arisan ${i+1}</span><span class="n">${p?esc(p.nama):setHost?'tuan rumah belum ditentukan':'belum dikocok'}${host&&i===0?' <small class="tag">tuan rumah</small>':''}</span>${p&&!ro?`<button data-undo="${k}|${i}">batalkan</button>`:setHost?`<button data-trset="${k}">tentukan</button>`:''}</li>`}
   if(host){const nm=mon(nk).menang||[],h=nm[0]&&byId(nm[0]);
-    sl+=`<li class="next ${h?'':'empty'}"><span class="k">${esc(BLN[idx(nk)%12])}</span><span class="n">${h?esc(h.nama):'keluar di kocokan pertama'} <small class="tag">tuan rumah bulan depan</small></span>${h&&!ro&&nm.length===1?`<button data-undo="${nk}|0">batalkan</button>`:''}</li>`}
-  $('#slots').innerHTML=sl;
+    if(!h&&pilih&&!ro&&S.trEdit===nk)sl+=`<li class="next empty edit"><span class="k">${esc(BLN[idx(nk)%12])}</span>${trForm(nk)}</li>`;
+    else sl+=`<li class="next ${h?'':'empty'}"><span class="k">${esc(BLN[idx(nk)%12])}</span><span class="n">${h?esc(h.nama):pilih?'belum ditentukan':'keluar di kocokan pertama'} <small class="tag">tuan rumah bulan depan</small></span>${h&&!ro&&nm.length===1?`<button data-undo="${nk}|0">batalkan</button>`:!h&&pilih&&!ro?`<button data-trset="${nk}">tentukan</button>`:''}</li>`}
+  setHTML($('#slots'),sl);
   $('#optPaid').checked=S.onlyPaid;$('#btnSound').textContent='Suara: '+(S.sound?'nyala':'mati');
   const ab=S.absent[k]||new Set(),cand=sorted().filter(p=>p.aktif&&!w[p.id]),salK=S.onlyPaid?saldo(k):{};
   $('#poolT').textContent=`Isi gelas (${pool.length})`;
@@ -127,7 +134,7 @@ function rattle(ms){const a=S.sound&&ac();if(!a)return;try{for(let i=0;i<ms/85;i
 function ding(){const a=S.sound&&ac();if(!a)return;try{[659,880,1319].forEach((fr,i)=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*.12;o.type='triangle';o.frequency.value=fr;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.28,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.6);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.65)})}catch(e){}}
 
 async function kocok(){
-  const pool=eligible(),tg=target(S.M);if(S.busy||!pool.length||!tg)return;
+  const pool=eligible(),tg=target(S.M);if(S.busy||!pool.length||!tg||tg.needHost)return;
   S.busy=true;S.drawn=null;S.tgt=tg;ac();draw();
   const ms=reduce?300:2600,jar=$('#jar'),pap=$('#paper');pap.className='paper roll';$('#pK').textContent='Mengocok…';
   jar.classList.add('shake');rattle(ms);
@@ -146,7 +153,11 @@ function setQ(d){const k=S.M,n=(mon(k).menang||[]).length,v=Math.min(12,Math.max
 $('#qMinus').addEventListener('click',()=>setQ(-1));$('#qPlus').addEventListener('click',()=>setQ(1));
 let armed=null;
 function confirmTap(b,id,txt){if(armed===id){armed=null;return true}armed=id;b.textContent=txt||'yakin? ketuk lagi';setTimeout(()=>{if(armed===id){armed=null;render()}},4000);return false}
-$('#slots').addEventListener('click',e=>{const b=e.target.closest('[data-undo]');if(!b)return;const[k,i]=b.dataset.undo.split('|');
+$('#slots').addEventListener('submit',e=>{e.preventDefault();const f=e.target,kk=f.dataset.tr,id=f.id.value;if(!id)return;const arr=[...(mon(kk).menang||[])];
+  if(arr.length){toast('Arisan 1 '+lab(kk)+' sudah terisi');S.trEdit=null;render();return}S.trEdit=null;document.activeElement?.blur();save(pathOf(kk),{menang:[id]});toast((byId(id)?.nama||'Peserta')+' jadi tuan rumah '+lab(kk)+' (Arisan 1)')});
+$('#slots').addEventListener('click',e=>{const t=e.target.closest('[data-trset]');if(t){S.trEdit=t.dataset.trset;drawKocok();setTimeout(()=>document.querySelector('#slots .trf select')?.focus(),30);return}
+  if(e.target.closest('[data-trcancel]')){S.trEdit=null;document.activeElement?.blur();drawKocok();return}
+  const b=e.target.closest('[data-undo]');if(!b)return;const[k,i]=b.dataset.undo.split('|');
   if(!confirmTap(b,'undo'+b.dataset.undo))return;const arr=[...(mon(k).menang||[])];arr.splice(+i,1);save(pathOf(k),{menang:arr});toast('Dibatalkan, nama kembali ke gelas')});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||S.busy)return;const set=S.absent[S.M]||(S.absent[S.M]=new Set());
   set.has(b.dataset.id)?set.delete(b.dataset.id):set.add(b.dataset.id);render()});
@@ -245,8 +256,8 @@ $('#pAdd').addEventListener('click',()=>{const names=$('#pNew').value.split('\n'
   if(!add.length){toast('Nama-nama itu sudah terdaftar');return}$('#pNew').value='';save('arisan/peserta',{list:[...cur,...add]});toast(add.length+' peserta ditambahkan')});
 
 /* atur */
-function drawAtur(){drawPengurus();const c=cfg(),f=$('#cfgForm');for(const n of['nama','mulai','iuran','hadiah','perBulan','konsumsi']){const el=f.elements[n];if(document.activeElement!==el)el.value=typeof c[n]==='number'&&n!=='perBulan'?fmt.format(c[n]):c[n];el.disabled=!S.canWrite}f.elements.tuanRumah.checked=c.tuanRumah!==false;f.elements.tuanRumah.disabled=!S.canWrite}
-$('#cfgForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target.elements,o={nama:f.nama.value.trim()||'Arisan',mulai:f.mulai.value||cfg().mulai,iuran:num(f.iuran.value),hadiah:num(f.hadiah.value),perBulan:Math.max(1,num(f.perBulan.value)),konsumsi:num(f.konsumsi.value),tuanRumah:f.tuanRumah.checked};
+function drawAtur(){drawPengurus();const c=cfg(),f=$('#cfgForm');for(const n of['nama','mulai','iuran','hadiah','perBulan','konsumsi']){const el=f.elements[n];if(document.activeElement!==el)el.value=typeof c[n]==='number'&&n!=='perBulan'?fmt.format(c[n]):c[n];el.disabled=!S.canWrite}f.elements.modeTR.value=c.tuanRumah===false?'off':(c.modeTR==='kocok'?'kocok':'pilih');f.elements.modeTR.disabled=!S.canWrite}
+$('#cfgForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target.elements,o={nama:f.nama.value.trim()||'Arisan',mulai:f.mulai.value||cfg().mulai,iuran:num(f.iuran.value),hadiah:num(f.hadiah.value),perBulan:Math.max(1,num(f.perBulan.value)),konsumsi:num(f.konsumsi.value),tuanRumah:f.modeTR.value!=='off',modeTR:f.modeTR.value==='kocok'?'kocok':'pilih'};
   if(!o.iuran){toast('Isi besar iuran');return}document.activeElement?.blur();save('arisan/pengaturan',o);toast('Pengaturan disimpan')});
 function offer(filename,data){try{const blob=data instanceof Blob?data:new Blob([data],{type:/\.json$/.test(filename)?'application/json':'application/octet-stream'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('File diunduh: '+filename)}catch(e){toast('Gagal mengunduh file')}}

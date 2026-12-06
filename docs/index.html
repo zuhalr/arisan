@@ -80,6 +80,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
 .slots{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.slots small{color:#fff;opacity:.75;font-size:12px;font-weight:600}.slots li.next{background:rgba(0,0,0,.16);border:1.5px dashed rgba(255,255,255,.4)}
 .slots li{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 6px 4px 14px;border-radius:10px;background:var(--rose2)}
 .slots .k{font-size:13px;opacity:.8;width:62px;flex:none}.slots .n{flex:1;font-weight:700}.slots li.empty .n{opacity:.5;font-weight:400}
+.slots li.edit{padding:8px 10px}.trf{display:flex;flex-wrap:wrap;gap:8px;flex:1}.trf select{flex:1 1 200px;width:auto;color:#24161c;background:#fff;border-color:#fff}.trf .btn{min-height:44px}.slots .trf button{opacity:1;text-decoration:none;font-size:15px;padding:0 16px}
 .slots button{border:0;background:none;color:#fff;opacity:.75;min-height:40px;padding:0 10px;font-size:13px;text-decoration:underline}
 .opts{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:14px;align-items:center}.opts label{display:flex;gap:8px;align-items:center;min-height:44px}
 .opts input{width:20px;height:20px;accent-color:var(--acc)}
@@ -212,7 +213,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
     <label class="f">Uang yang diterima tiap pemenang (Rp)<input class="in" name="hadiah" inputmode="numeric" required></label>
     <label class="f">Pemenang per bulan (bawaan)<input class="in" name="perBulan" inputmode="numeric" required><small>Bisa diubah per bulan lewat tombol − / + di tab Kocokan.</small></label>
     <label class="f">Konsumsi per orang (Rp)<input class="in" name="konsumsi" inputmode="numeric" required></label>
-    <label class="f" style="grid-column:1/-1;display:flex;gap:10px;align-items:center"><input type="checkbox" name="tuanRumah" style="width:22px;height:22px"> Nama pertama yang keluar saat kocokan jadi tuan rumah bulan berikutnya (tercatat sebagai Arisan 1 bulan itu)</label>
+    <label class="f" style="grid-column:1/-1">Tuan rumah (tercatat sebagai Arisan 1 di bulan dia jadi tuan rumah)<select class="in" name="modeTR"><option value="pilih">Ditentukan — pilih nama di tab Kocokan</option><option value="kocok">Dikocok — nama pertama yang keluar jadi tuan rumah bulan depan</option><option value="off">Tidak dipakai</option></select></label>
     <div><button class="btn pri" type="submit">Simpan pengaturan</button></div>
   </form>
   <h3>Unduh &amp; cadangan</h3>
