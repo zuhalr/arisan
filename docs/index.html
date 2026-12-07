@@ -5,25 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Arisan 2026</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#b3264a">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: guyub dan rapi — buku bendahara arisan ibu-ibu, jelas dibaca di HP saat pertemuan.
+/* VOICE: guyub dan rapi — buku bendahara arisan, jelas dibaca di HP saat pertemuan.
    IDEA: gelas kocokan arisan + buku catatan iuran bendahara.
    PICTURE: gelas kocokan berisi gulungan kertas nama; dikocok, satu gulungan keluar lalu terbuka.
-   COLOUR and TYPE: merah-jambu uang Rp100.000 sebagai panggung, kertas putih, tutup gelas kuning; Plus Jakarta Sans + Kalam (tulisan tangan di gulungan).
-   LAYOUT: kepala + tab; panggung kocokan selebar layar; catatan bergaris di bawahnya. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#141012);--ink:light-dark(#24161c,#f5edef);--mute:light-dark(#6f5c64,#b9a7ae);--line:light-dark(#eddfe4,#362a2f);--soft:light-dark(#fbf3f6,#1e171a);--rose:light-dark(#b3264a,#7d1a35);--rose2:light-dark(#8f1b3a,#5c1228);--acc:#ffbe0b;--ok:light-dark(#0f766e,#5eead4);--bad:light-dark(#c2410c,#fdba74);--paper:#fffdf7}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+   COLOUR and TYPE: latar terang (putih + kuning muda), tulisan gelap, aksen kuning tutup gelas; hijau untuk lunas. Plus Jakarta Sans + Kalam.
+   LAYOUT: kepala putih + tab; panggung kocokan kuning muda; catatan bergaris di bawahnya. */
+:root{color-scheme:light;--bg:#fff;--page:#f6f7f9;--ink:#1e2329;--mute:#5d6874;--line:#e1e5ea;--soft:#f3f5f7;--acc:#ffc83d;--acc2:#e6ac1e;--accbg:#fff4cc;--stage:#fff8e3;--ok:#1b7a4c;--okbg:#e6f5ec;--bad:#b4471b;--badbg:#fdeee6;--link:#1d5fa8;--paper:#fff}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:clamp(28px,4vw,38px);font-weight:800}h3{font-size:20px;font-weight:700}
 small,.mute{color:var(--mute);font-size:13px}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
-button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
 .btn{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;display:inline-flex;align-items:center;gap:8px}
-.btn:disabled{opacity:.45;cursor:not-allowed}.btn.pri{background:var(--rose);border-color:var(--rose);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}.btn.pri{background:var(--acc);border-color:var(--acc2);color:var(--ink);font-weight:700}.btn:hover:not(:disabled){border-color:#c3cad2}
 .in{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;width:100%}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -33,16 +32,16 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
 </head>
 <body>
 <style>
-.top{background:var(--rose);color:#fff;padding:14px max(5vw,16px) 12px}@media(min-width:900px){.top{position:sticky;top:0;z-index:5}}
+.top{background:var(--bg);color:var(--ink);padding:14px max(5vw,16px) 10px;border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(0,0,0,.02)}@media(min-width:900px){.top{position:sticky;top:0;z-index:5}}
 .bar{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
-.brand h1{font-size:24px;font-weight:800}.brand span{font-size:13px;opacity:.85}
-.me{display:flex;align-items:center;gap:10px;font-size:13px;margin-left:auto}.me .btn{min-height:36px;padding:0 14px;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.45);color:#fff}@media(max-width:700px){.me{order:3;width:100%;justify-content:space-between}}
-.mnav{display:flex;align-items:center;gap:6px}.mnav button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:20px}
-.mnav select{min-height:44px;border-radius:999px;border:0;padding:0 14px;font-weight:700;background:#fff;color:#8f1b3a}
-.tabs{max-width:1240px;margin:10px auto 0;display:flex;gap:4px}.tabs button{flex:none;border:0;background:none;color:#fff;opacity:.85;font-weight:700;min-height:44px;padding:0 18px;border-radius:999px}
-.tabs button[aria-selected=true]{background:#fff;color:#8f1b3a;opacity:1}
-.note{background:light-dark(#fff4d6,#3a2d0a);color:light-dark(#5b4300,#ffe08a);padding:10px max(5vw,16px);font-size:14px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#24161c;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}#toast.on{opacity:1}
+.brand h1{font-size:24px;font-weight:800}.brand span{font-size:13px;color:var(--mute)}
+.me{display:flex;align-items:center;gap:10px;font-size:13px;margin-left:auto}.me{color:var(--mute)}.me .btn{min-height:36px;padding:0 14px}@media(max-width:700px){.me{order:3;width:100%;justify-content:space-between}}
+.mnav{display:flex;align-items:center;gap:6px}.mnav button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px}.mnav button:disabled{opacity:.4}
+.mnav select{min-height:44px;border-radius:999px;border:1.5px solid var(--line);padding:0 14px;font-weight:700;background:var(--bg);color:var(--ink)}
+.tabs{max-width:1240px;margin:10px auto 0;display:flex;gap:4px}.tabs button{flex:none;border:1.5px solid transparent;background:none;color:var(--mute);font-weight:700;min-height:44px;padding:0 18px;border-radius:999px}.tabs button:hover{color:var(--ink);background:var(--soft)}
+.tabs button[aria-selected=true]{background:var(--accbg);border-color:var(--acc);color:var(--ink)}
+.note{background:#fff4d6;color:#5b4300;padding:10px max(5vw,16px);font-size:14px;border-bottom:1px solid #f3e2a9}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}#toast.on{opacity:1}
 </style>
 <header class="top">
   <div class="bar">
@@ -58,7 +57,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
 <main>
 
 <style>
-.stage{background:var(--rose);color:#fff;padding-top:12px}
+.stage{background:var(--stage);color:var(--ink);padding-top:16px;border-bottom:1px solid #f1e6c4}
 .stage .wrap{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
 .fig{position:relative;min-height:440px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 #jar{transform-box:view-box;transform-origin:150px 330px}#jar.shake{animation:shake .16s ease-in-out infinite alternate}
@@ -67,27 +66,27 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
 @keyframes jig{from{transform:translate(-4px,3px) rotate(-25deg)}to{transform:translate(5px,-6px) rotate(30deg)}}
 #fly{opacity:0;transform-box:fill-box;transform-origin:center}#fly.go{animation:fly .7s cubic-bezier(.2,.8,.3,1) forwards}
 @keyframes fly{0%{opacity:1;transform:translate(0,40px) rotate(0)}60%{opacity:1;transform:translate(30px,-60px) rotate(200deg)}100%{opacity:0;transform:translate(60px,-90px) rotate(320deg) scale(.6)}}
-.panel h2{margin-bottom:4px}.panel .sub{opacity:.85;font-size:15px}
-.paper{margin:18px 0;background:var(--paper);color:#2a1a1f;border-radius:8px;padding:16px 22px;min-height:132px;box-shadow:0 10px 0 rgba(0,0,0,.14);background-image:repeating-linear-gradient(transparent 0 31px,#f1d7de 31px 32px);display:flex;flex-direction:column;justify-content:center}
-.paper .pk{font-size:13px;font-weight:700;color:#b3264a}.paper b{font:700 clamp(34px,5.4vw,58px)/1.05 Kalam,cursive;overflow-wrap:anywhere}
-.paper.idle b{font-size:26px;color:#8b7279}.paper.roll b{opacity:.55}.paper.show{animation:unroll .55s ease-out}
+.panel h2{margin-bottom:4px}.panel .sub{color:var(--mute);font-size:15px}
+.paper{margin:18px 0;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 22px;min-height:132px;box-shadow:0 8px 20px rgba(60,50,20,.08);background-image:repeating-linear-gradient(transparent 0 31px,#e9eef3 31px 32px);display:flex;flex-direction:column;justify-content:center}
+.paper .pk{font-size:13px;font-weight:700;color:#8a5a00}.paper b{font:700 clamp(34px,5.4vw,58px)/1.05 Kalam,cursive;overflow-wrap:anywhere}
+.paper.idle b{font-size:26px;color:#7a858f}.paper.roll b{opacity:.55}.paper.show{animation:unroll .55s ease-out}
 @keyframes unroll{from{clip-path:inset(0 48% 0 48%);transform:scale(.96)}to{clip-path:inset(0 0 0 0);transform:none}}
 .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.kocok{min-height:62px;padding:0 38px;border:0;border-radius:999px;background:var(--acc);color:#3d0b18;font-weight:800;font-size:22px;box-shadow:0 6px 0 #c48a00;transition:transform .08s}
-.kocok:active{transform:translateY(4px);box-shadow:0 2px 0 #c48a00}.kocok:disabled{opacity:.5;cursor:not-allowed}
-.stage .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}.stage .btn.light{background:#fff;color:#8f1b3a;border-color:#fff}
-.qty{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:14px}.qty span{flex:1}.qty button{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;font-size:20px;font-weight:700}.qty button:disabled{opacity:.4;cursor:not-allowed}.qty b{font-size:22px;min-width:1.4em;text-align:center}
-.slots{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.slots small{color:#fff;opacity:.75;font-size:12px;font-weight:600}.slots li.next{background:rgba(0,0,0,.16);border:1.5px dashed rgba(255,255,255,.4)}
-.slots li{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 6px 4px 14px;border-radius:10px;background:var(--rose2)}
-.slots .k{font-size:13px;opacity:.8;width:62px;flex:none}.slots .n{flex:1;font-weight:700}.slots li.empty .n{opacity:.5;font-weight:400}
-.slots li.edit{padding:8px 10px}.trf{display:flex;flex-wrap:wrap;gap:8px;flex:1}.trf select{flex:1 1 200px;width:auto;color:#24161c;background:#fff;border-color:#fff}.trf .btn{min-height:44px}.slots .trf button{opacity:1;text-decoration:none;font-size:15px;padding:0 16px}
-.slots button{border:0;background:none;color:#fff;opacity:.75;min-height:40px;padding:0 10px;font-size:13px;text-decoration:underline}
+.kocok{min-height:62px;padding:0 38px;border:0;border-radius:999px;background:var(--acc);color:var(--ink);font-weight:800;font-size:22px;box-shadow:0 6px 0 var(--acc2);transition:transform .08s}
+.kocok:active{transform:translateY(4px);box-shadow:0 2px 0 var(--acc2)}.kocok:disabled{opacity:.5;cursor:not-allowed}
+.stage .btn{background:var(--bg)}.stage .btn.light{background:var(--acc);border-color:var(--acc2);color:var(--ink);font-weight:700}
+.qty{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:14px}.qty span{flex:1}.qty button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;font-weight:700}.qty button:disabled{opacity:.4;cursor:not-allowed}.qty b{font-size:22px;min-width:1.4em;text-align:center}
+.slots{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.slots small{color:#8a5a00;background:var(--accbg);border-radius:99px;padding:1px 8px;font-size:12px;font-weight:700}.slots li.next{background:#fffdf5;border:1.5px dashed #d9c48a}
+.slots li{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 6px 4px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.slots .k{font-size:13px;color:var(--mute);width:62px;flex:none}.slots .n{flex:1;font-weight:700}.slots li.empty .n{color:#8a949e;font-weight:400}
+.slots li.edit{padding:8px 10px}.trf{display:flex;flex-wrap:wrap;gap:8px;flex:1}.trf select{flex:1 1 200px;width:auto;color:var(--ink);background:var(--bg)}.trf .btn{min-height:44px}.slots .trf button{opacity:1;text-decoration:none;font-size:15px;padding:0 16px}
+.slots button{border:0;background:none;color:var(--link);min-height:40px;padding:0 10px;font-size:13px;text-decoration:underline}
 .opts{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:14px;align-items:center}.opts label{display:flex;gap:8px;align-items:center;min-height:44px}
-.opts input{width:20px;height:20px;accent-color:var(--acc)}
+.opts input{width:20px;height:20px;accent-color:var(--ok)}
 .stage:fullscreen{display:flex;align-items:center;padding:4vh 5vw}.stage:fullscreen .wrap{width:100%}.stage:fullscreen .fig{min-height:80vh}
 .duo{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.chip{border:1.5px solid var(--line);background:var(--soft);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;min-height:36px}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;min-height:36px}.chip:hover{border-color:#c3cad2}
 .chip.off{text-decoration:line-through;opacity:.5;background:none}
 .hist{list-style:none;margin:14px 0 0;padding:0}.hist li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .hist ol{margin:0;padding-left:1.3em;columns:2;column-gap:20px;font-size:15px}
@@ -100,15 +99,15 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
       <div class="fig">
         <svg viewBox="0 0 300 360" role="img" aria-label="Gelas kocokan berisi gulungan nama">
           <defs><clipPath id="glass"><path d="M53 84 L72 316 Q74 329 87 329 L213 329 Q226 329 228 316 L247 84 Z"/></clipPath>
-            <g id="slipShape"><rect x="-23" y="-8" width="46" height="16" rx="8" stroke="rgba(0,0,0,.18)"/><rect x="-23" y="-8" width="8" height="16" rx="4" fill="rgba(0,0,0,.08)"/><rect x="2" y="-8" width="3" height="16" fill="#d9466a"/></g></defs>
-          <ellipse cx="150" cy="340" rx="108" ry="13" fill="rgba(0,0,0,.25)"/>
+            <g id="slipShape"><rect x="-23" y="-8" width="46" height="16" rx="8" stroke="rgba(30,35,41,.35)"/><rect x="-23" y="-8" width="8" height="16" rx="4" fill="rgba(0,0,0,.08)"/><rect x="2" y="-8" width="3" height="16" fill="#e0564a"/></g></defs>
+          <ellipse cx="150" cy="340" rx="108" ry="13" fill="rgba(90,70,20,.14)"/>
           <g id="jar">
-            <path d="M50 80 L70 318 Q72 333 87 333 L213 333 Q228 333 230 318 L250 80 Z" fill="rgba(255,255,255,.13)" stroke="rgba(255,255,255,.6)" stroke-width="3"/>
+            <path d="M50 80 L70 318 Q72 333 87 333 L213 333 Q228 333 230 318 L250 80 Z" fill="rgba(214,234,248,.45)" stroke="#8fa1b3" stroke-width="3"/>
             <g clip-path="url(#glass)" id="slips"></g>
-            <path d="M68 104 L84 298" stroke="rgba(255,255,255,.55)" stroke-width="7" stroke-linecap="round"/>
-            <path d="M84 104 L92 200" stroke="rgba(255,255,255,.3)" stroke-width="3" stroke-linecap="round"/>
-            <rect x="38" y="56" width="224" height="30" rx="10" fill="#ffbe0b"/><rect x="38" y="76" width="224" height="10" rx="5" fill="#d89c00"/>
-            <ellipse cx="150" cy="63" rx="20" ry="5" fill="#6b1229"/>
+            <path d="M68 104 L84 298" stroke="rgba(255,255,255,.95)" stroke-width="7" stroke-linecap="round"/>
+            <path d="M84 104 L92 200" stroke="rgba(255,255,255,.8)" stroke-width="3" stroke-linecap="round"/>
+            <rect x="38" y="56" width="224" height="30" rx="10" fill="#ffc83d"/><rect x="38" y="76" width="224" height="10" rx="5" fill="#e0a800"/>
+            <ellipse cx="150" cy="63" rx="20" ry="5" fill="#5a4100"/>
             <g transform="translate(150 50)"><g id="fly"><use href="#slipShape" fill="#fff"/></g></g>
           </g>
         </svg>
@@ -137,15 +136,15 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
 <style>
 .sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:18px 0}
 .sum div{background:var(--bg);padding:14px 16px}.sum b{display:block;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}.sum span{font-size:13px;color:var(--mute)}
-.meter{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:var(--rose)}
+.meter{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:#34a36b}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}.tools .in{flex:1 1 220px;width:auto}
-.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:3px;max-width:100%;overflow-x:auto}.seg button{flex:none;white-space:nowrap;border:0;background:none;min-height:38px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:3px;max-width:100%;overflow-x:auto}.seg button{flex:none;white-space:nowrap;border:0;background:none;min-height:38px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px}.seg button[aria-pressed=true]{background:var(--accbg);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--acc)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .who{display:flex;gap:12px;align-items:center}.who .no{width:2em;text-align:right;color:var(--mute);font-size:13px;flex:none}.who b{display:block;font-weight:700}
-.st{font-size:13px;font-weight:600}.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}.st.more{color:var(--mute)}
+.st{font-size:13px;font-weight:600}.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}.st.more{color:var(--mute)}.row:hover{background:#fbfcfd}
 .pay{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .pm{min-height:44px;min-width:64px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:14px}
-.pm.on{background:var(--rose);border-color:var(--rose);color:#fff}
+.pm.on{background:var(--okbg);border-color:#4fb27f;color:#14532d}
 .nf{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;padding-left:calc(2em + 12px)}.nf .in{flex:1 1 240px;width:auto}
 .amt{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:999px}.amt button{width:40px;height:40px;border:0;background:none;font-size:18px;font-weight:700}.amt span{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:700px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr)}.pay{justify-content:flex-start;padding-left:calc(2em + 12px)}}
@@ -163,11 +162,14 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
 </div></section>
 
 <style>
-.big{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:flex-end;margin:16px 0 24px}.big b{font-size:clamp(34px,6vw,52px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.big .d{font-weight:700;color:var(--ok)}
+.big{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 24px}
+.kb{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:4px;align-content:start}.kb small{font-size:13px}.kb b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kb.main{background:var(--accbg);border-color:#f0d27a}.kb.main b{font-size:clamp(30px,4.6vw,44px);line-height:1.05}.kb span{font-size:13px;color:#6b5a1e}.kb .pos{color:var(--ok)}.kb .neg{color:var(--bad)}
+@media(max-width:820px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}.kb.main{grid-column:1/-1}}
 .tbl{width:100%;border-collapse:collapse}.tbl th{font-size:13px;color:var(--mute);font-weight:600;text-align:left;padding:8px;border-bottom:1.5px solid var(--ink)}.tbl th.num{text-align:right}
-.tbl td{padding:10px 8px;border-bottom:1px solid var(--line)}.tbl tr.sel td{background:var(--soft);font-weight:700}.tbl tbody tr{cursor:pointer}.tbl tfoot td{font-weight:800;border-top:1.5px solid var(--ink);border-bottom:0}
+.tbl td{padding:10px 8px;border-bottom:1px solid var(--line)}.tbl tr.sel td{background:var(--accbg);font-weight:700}.tbl tbody tr:hover td{background:#fbfcfd}.tbl tbody tr{cursor:pointer}.tbl tfoot td{font-weight:800;border-top:1.5px solid var(--ink);border-bottom:0}
 .lines{display:grid;gap:8px;margin:12px 0}.line{display:grid;grid-template-columns:minmax(0,1fr) 11em 44px;gap:8px;align-items:center}.line .x{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:none}
-.auto{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--soft);border-radius:10px}
+.auto{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--soft);border:1px solid var(--line);border-radius:10px}
 .kasgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px}.kasgrid>div:last-child{max-width:760px}.tbl td:first-child{white-space:nowrap}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}label.f{display:grid;gap:6px;font-weight:600;font-size:14px}
 @media(max-width:700px){.grid2{grid-template-columns:minmax(0,1fr)}.line{grid-template-columns:minmax(0,1fr) 8em 44px}}
@@ -176,7 +178,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
   <h2 id="kasTitle">Kas arisan</h2>
   <div class="big" id="kasBig"></div>
   <div class="kasgrid">
-    <div class="scroll"><table class="tbl" id="kasTbl"></table><p class="mute">Ketuk baris untuk membuka bulannya. Sisa = iuran masuk − hadiah pemenang − konsumsi &amp; pengeluaran lain. Bulan berjalan memakai konsumsi perkiraan sampai diubah.</p></div>
+    <div class="scroll"><table class="tbl" id="kasTbl"></table><p class="mute">Ketuk baris untuk membuka bulannya. Sisa = iuran masuk − hadiah pemenang − konsumsi &amp; pengeluaran lain. Saldo bendahara = jumlah sisa semua bulan (kas + sisa iuran atau iuran lebih). Bulan berjalan memakai konsumsi perkiraan sampai diubah.</p></div>
     <div>
       <h3 id="kdTitle">Pengeluaran bulan ini</h3>
       <div class="auto" id="kdHadiah"></div>
@@ -213,6 +215,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
     <label class="f">Uang yang diterima tiap pemenang (Rp)<input class="in" name="hadiah" inputmode="numeric" required></label>
     <label class="f">Pemenang per bulan (bawaan)<input class="in" name="perBulan" inputmode="numeric" required><small>Bisa diubah per bulan lewat tombol − / + di tab Kocokan.</small></label>
     <label class="f">Konsumsi per orang (Rp)<input class="in" name="konsumsi" inputmode="numeric" required></label>
+    <label class="f">Kas disisihkan (% dari pemasukan)<input class="in" name="kasPersen" inputmode="numeric" required><small>Kas tetap dipegang bendahara: saldo bendahara = kas + sisa iuran atau iuran lebih.</small></label>
     <label class="f" style="grid-column:1/-1">Tuan rumah (tercatat sebagai Arisan 1 di bulan dia jadi tuan rumah)<select class="in" name="modeTR"><option value="pilih">Ditentukan — pilih nama di tab Kocokan</option><option value="kocok">Dikocok — nama pertama yang keluar jadi tuan rumah bulan depan</option><option value="off">Tidak dipakai</option></select></label>
     <div><button class="btn pri" type="submit">Simpan pengaturan</button></div>
   </form>
@@ -231,17 +234,17 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
 <div id="toast" role="status"></div>
 <style>
 body.locked{overflow:hidden}
-.auth{position:fixed;inset:0;z-index:20;background:var(--rose);color:#fff;display:grid;place-items:center;padding:24px 16px;overflow:auto}
-.acard{width:min(420px,100%);background:var(--bg);color:var(--ink);border-radius:18px;padding:28px 24px;box-shadow:0 16px 0 rgba(0,0,0,.15)}
+.auth{position:fixed;inset:0;z-index:20;background:linear-gradient(180deg,var(--stage),var(--page));color:var(--ink);display:grid;place-items:center;padding:24px 16px;overflow:auto}
+.acard{width:min(420px,100%);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:28px 24px;box-shadow:0 12px 32px rgba(60,50,20,.10)}
 .acard h1{font-size:30px;font-weight:800}.acard>p{margin:4px 0 18px}
 .acard form,.acard [data-v]{display:grid;gap:14px}.acard .btn.pri{justify-content:center;min-height:48px;font-size:17px}
 .amsg{margin:0;color:var(--bad);font-weight:600;font-size:14px;min-height:1em}.alinks{margin:0;font-size:14px;color:var(--mute)}
-.link{border:0;background:none;color:var(--rose);font-weight:700;padding:6px 0;min-height:36px;text-decoration:underline}
+.link{border:0;background:none;color:var(--link);font-weight:700;padding:6px 0;min-height:36px;text-decoration:underline}
 .jarmini{width:64px;height:64px;margin-bottom:6px}
 </style>
 <div id="auth" class="auth" hidden>
   <div class="acard">
-    <svg class="jarmini" viewBox="0 0 300 360" aria-hidden="true"><path d="M50 80 L70 318 Q72 333 87 333 L213 333 Q228 333 230 318 L250 80 Z" fill="#fbe3ea" stroke="#b3264a" stroke-width="10"/><rect x="38" y="52" width="224" height="40" rx="12" fill="#ffbe0b"/><rect x="90" y="250" width="70" height="26" rx="13" fill="#b3264a"/><rect x="150" y="280" width="70" height="26" rx="13" fill="#ffbe0b"/><rect x="100" y="210" width="70" height="26" rx="13" fill="#ffbe0b" transform="rotate(-20 135 223)"/></svg>
+    <svg class="jarmini" viewBox="0 0 300 360" aria-hidden="true"><path d="M50 80 L70 318 Q72 333 87 333 L213 333 Q228 333 230 318 L250 80 Z" fill="#e3f0fa" stroke="#6b7c8e" stroke-width="10"/><rect x="38" y="52" width="224" height="40" rx="12" fill="#ffc83d"/><rect x="90" y="250" width="70" height="26" rx="13" fill="#e0564a"/><rect x="150" y="280" width="70" height="26" rx="13" fill="#ffbe0b"/><rect x="100" y="210" width="70" height="26" rx="13" fill="#ffbe0b" transform="rotate(-20 135 223)"/></svg>
     <h1>Arisan 2026</h1>
     <p class="mute">Khusus pengurus arisan.</p>
     <div data-v="muat"><p class="mute">Memeriksa akun…</p></div>
@@ -283,7 +286,7 @@ body.locked{overflow:hidden}
   </div>
 </div>
 
-<script type="module" src="app.js?v=eea39d042f"></script>
+<script type="module" src="app.js?v=d26873a725"></script>
 
 </body>
 </html>

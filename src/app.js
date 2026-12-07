@@ -15,7 +15,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 const merge=(a,b)=>{if(!isObj(b))return b==null?a:b;const o=isObj(a)?{...a}:{};for(const k in b)o[k]=merge(o[k],b[k]);return o};
 const ls={get(k,d){try{const v=localStorage.getItem('arisan.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('arisan.'+k,JSON.stringify(v))}catch(e){}}};
-const DEF={nama:'Arisan 2026',iuran:100000,hadiah:1980000,perBulan:4,konsumsi:10000,mulai:today,tuanRumah:true,modeTR:'pilih'};
+const DEF={nama:'Arisan 2026',iuran:100000,hadiah:1980000,perBulan:4,konsumsi:10000,mulai:today,tuanRumah:true,modeTR:'pilih',kasPersen:10};
 
 const S={noteId:null,trEdit:null,cfg:null,peserta:null,bulan:{},exists:{},db:null,mem:false,canWrite:false,user:null,peran:null,admin:false,pengurus:[],loaded:{cfg:false,ps:false,bl:false},
   M:null,view:'kocokan',absent:{},drawn:null,busy:false,sound:ls.get('sound',true),onlyPaid:ls.get('onlyPaid',false),iF:'all',pF:'all',editId:null};
@@ -87,7 +87,7 @@ function draw(){
 /* gelas */
 let slipN=-1;
 function drawSlips(n){const show=Math.min(n,30);if(show===slipN)return;slipN=show;let h='',seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const cols=['#ffffff','#ffe1ea','#fff0bf','#dcefff','#e8ffe9'];
+  const cols=['#ffffff','#ffd6de','#ffe7a3','#cfe5ff','#d2f4dc'];
   for(let i=0;i<show;i++){const row=Math.floor(i/5),y=314-row*15-r()*6,w=78+row*3,x=150+(r()*2-1)*w*.8;
     h+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(r()*70-35).toFixed(0)})"><g class="sj" style="--d:${(.12+r()*.14).toFixed(2)}s"><use href="#slipShape" fill="${cols[i%5]}"/></g></g>`}
   $('#slips').innerHTML=h}
@@ -201,14 +201,17 @@ async function copyText(t,ok){try{await navigator.clipboard.writeText(t);toast(o
 
 /* kas */
 function drawKas(){
-  const c=cfg(),ms=months().filter(k=>idx(k)<=Math.max(idx(today),idx(S.M))),k=S.M;let run=0,tot={masuk:0,hadiah:0,lain:0},sel=null;
-  const rows=ms.map(x=>{const r=kas(x);run+=r.sisa;tot.masuk+=r.masuk;tot.hadiah+=r.hadiah;tot.lain+=r.lain;if(x===k)sel={...r,run};
-    return `<tr data-k="${x}" class="${x===k?'sel':''}"><td>${sLab(x)}</td><td class="num">${rp(r.masuk)}</td><td class="num">${rp(r.hadiah)}</td><td class="num">${rp(r.lain)}</td><td class="num">${rp(r.sisa)}</td><td class="num">${rp(run)}</td></tr>`}).join('');
-  $('#kasTbl').innerHTML=`<thead><tr><th>Bulan</th><th class="num">Masuk</th><th class="num">Hadiah</th><th class="num">Konsumsi &amp; lain</th><th class="num">Sisa</th><th class="num">Saldo kas</th></tr></thead><tbody>${rows}</tbody>
-    <tfoot><tr><td>Total</td><td class="num">${rp(tot.masuk)}</td><td class="num">${rp(tot.hadiah)}</td><td class="num">${rp(tot.lain)}</td><td class="num">${rp(tot.masuk-tot.hadiah-tot.lain)}</td><td></td></tr></tfoot>`;
-  sel=sel||{...kas(k),run};
+  const c=cfg(),pk=(+c.kasPersen||0)/100,ms=months().filter(k=>idx(k)<=Math.max(idx(today),idx(S.M))),k=S.M;let run=0,kc=0,tot={masuk:0,hadiah:0,lain:0,kas:0},sel=null;
+  const rows=ms.map(x=>{const r=kas(x),kx=Math.round(r.masuk*pk);run+=r.sisa;kc+=kx;tot.masuk+=r.masuk;tot.hadiah+=r.hadiah;tot.lain+=r.lain;tot.kas+=kx;if(x===k)sel={...r,run,kc};
+    return `<tr data-k="${x}" class="${x===k?'sel':''}"><td>${sLab(x)}</td><td class="num">${rp(r.masuk)}</td><td class="num">${rp(r.hadiah)}</td><td class="num">${rp(r.lain)}</td><td class="num">${rp(r.sisa)}</td><td class="num">${rp(kx)}</td><td class="num">${rp(run)}</td></tr>`}).join('');
+  $('#kasTbl').innerHTML=`<thead><tr><th>Bulan</th><th class="num">Masuk</th><th class="num">Hadiah</th><th class="num">Konsumsi &amp; lain</th><th class="num">Sisa</th><th class="num">Kas ${fmt.format(c.kasPersen||0)}%</th><th class="num">Saldo bendahara</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><td>Total</td><td class="num">${rp(tot.masuk)}</td><td class="num">${rp(tot.hadiah)}</td><td class="num">${rp(tot.lain)}</td><td class="num">${rp(tot.masuk-tot.hadiah-tot.lain)}</td><td class="num">${rp(tot.kas)}</td><td></td></tr></tfoot>`;
+  if(!sel){const r=kas(k);sel={...r,run,kc}}
   $('#kasTitle').textContent='Kas arisan s.d. '+lab(k);
-  $('#kasBig').innerHTML=`<div><small>Saldo kas</small><br><b>${rp(sel.run)}</b></div><div><small>Sisa bulan ${esc(lab(k))}</small><br><span class="d" style="color:${sel.sisa<0?'var(--bad)':'var(--ok)'}">${sel.sisa<0?'−':'+'}${rp(Math.abs(sel.sisa))}</span></div>`;
+  $('#kasBig').innerHTML=`<div class="kb main"><small>Saldo di bendahara</small><b>${rp(sel.run)}</b><span>kas + sisa iuran atau iuran lebih</span></div>
+    <div class="kb"><small>Kas ${fmt.format(c.kasPersen||0)}% dari pemasukan</small><b>${rp(sel.kc)}</b></div>
+    <div class="kb"><small>Sisa / lebih iuran</small><b>${rp(sel.run-sel.kc)}</b></div>
+    <div class="kb"><small>Sisa bulan ${esc(lab(k))}</small><b class="${sel.sisa<0?'neg':'pos'}">${sel.sisa<0?'−':'+'}${rp(Math.abs(sel.sisa))}</b></div>`;
   const m=mon(k),n=(m.menang||[]).length;
   $('#kdTitle').textContent='Pengeluaran '+lab(k);
   $('#kdHadiah').innerHTML=`<span>Hadiah ${n} pemenang × ${rp(c.hadiah)}</span><b class="num">${rp(n*c.hadiah)}</b>`;
@@ -256,8 +259,8 @@ $('#pAdd').addEventListener('click',()=>{const names=$('#pNew').value.split('\n'
   if(!add.length){toast('Nama-nama itu sudah terdaftar');return}$('#pNew').value='';save('arisan/peserta',{list:[...cur,...add]});toast(add.length+' peserta ditambahkan')});
 
 /* atur */
-function drawAtur(){drawPengurus();const c=cfg(),f=$('#cfgForm');for(const n of['nama','mulai','iuran','hadiah','perBulan','konsumsi']){const el=f.elements[n];if(document.activeElement!==el)el.value=typeof c[n]==='number'&&n!=='perBulan'?fmt.format(c[n]):c[n];el.disabled=!S.canWrite}f.elements.modeTR.value=c.tuanRumah===false?'off':(c.modeTR==='kocok'?'kocok':'pilih');f.elements.modeTR.disabled=!S.canWrite}
-$('#cfgForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target.elements,o={nama:f.nama.value.trim()||'Arisan',mulai:f.mulai.value||cfg().mulai,iuran:num(f.iuran.value),hadiah:num(f.hadiah.value),perBulan:Math.max(1,num(f.perBulan.value)),konsumsi:num(f.konsumsi.value),tuanRumah:f.modeTR.value!=='off',modeTR:f.modeTR.value==='kocok'?'kocok':'pilih'};
+function drawAtur(){drawPengurus();const c=cfg(),f=$('#cfgForm');for(const n of['nama','mulai','iuran','hadiah','perBulan','konsumsi','kasPersen']){const el=f.elements[n];if(document.activeElement!==el)el.value=typeof c[n]==='number'&&n!=='perBulan'&&n!=='kasPersen'?fmt.format(c[n]):(c[n]??'');el.disabled=!S.canWrite}f.elements.modeTR.value=c.tuanRumah===false?'off':(c.modeTR==='kocok'?'kocok':'pilih');f.elements.modeTR.disabled=!S.canWrite}
+$('#cfgForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target.elements,o={nama:f.nama.value.trim()||'Arisan',mulai:f.mulai.value||cfg().mulai,iuran:num(f.iuran.value),hadiah:num(f.hadiah.value),perBulan:Math.max(1,num(f.perBulan.value)),konsumsi:num(f.konsumsi.value),kasPersen:Math.min(100,num(f.kasPersen.value)),tuanRumah:f.modeTR.value!=='off',modeTR:f.modeTR.value==='kocok'?'kocok':'pilih'};
   if(!o.iuran){toast('Isi besar iuran');return}document.activeElement?.blur();save('arisan/pengaturan',o);toast('Pengaturan disimpan')});
 function offer(filename,data){try{const blob=data instanceof Blob?data:new Blob([data],{type:/\.json$/.test(filename)?'application/json':'application/octet-stream'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('File diunduh: '+filename)}catch(e){toast('Gagal mengunduh file')}}
@@ -267,8 +270,8 @@ $('#dlXlsx').addEventListener('click',async e=>{const b=e.currentTarget;b.disabl
     const iur=[['No','Nama',...ms.map(sLab),'Total bayar','Saldo iuran','Dapat arisan']];
     sorted().forEach((p,i)=>{const row=ms.map(k=>paidIn(k,p.id)||'');iur.push([i+1,p.nama+(p.aktif?'':' (nonaktif)'),...row,row.reduce((s,v)=>s+(+v||0),0),sal[p.id],w[p.id]?lab(w[p.id].k)+' ke-'+w[p.id].no:''])});
     const pem=[['Bulan','Arisan ke','Nama','Hadiah']];ms.forEach(k=>(mon(k).menang||[]).forEach((id,i)=>pem.push([lab(k),i+1,byId(id)?.nama||'?',c.hadiah])));
-    const kk=[['Bulan','Masuk','Hadiah','Konsumsi & lain','Sisa','Saldo kas','Rincian pengeluaran','Tempat']];let run=0;
-    ms.forEach(k=>{const r=kas(k);run+=r.sisa;kk.push([lab(k),r.masuk,r.hadiah,r.lain,r.sisa,run,r.lines.map(l=>l.k+': '+fmt.format(l.j)).join('; '),tempatOf(k)])});
+    const kp=(+c.kasPersen||0)/100,kk=[['Bulan','Masuk','Hadiah','Konsumsi & lain','Sisa','Kas '+(c.kasPersen||0)+'%','Saldo bendahara','Rincian pengeluaran','Tempat']];let run=0;
+    ms.forEach(k=>{const r=kas(k);run+=r.sisa;kk.push([lab(k),r.masuk,r.hadiah,r.lain,r.sisa,Math.round(r.masuk*kp),run,r.lines.map(l=>l.k+': '+fmt.format(l.j)).join('; '),tempatOf(k)])});
     const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(iur),'Iuran');X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(pem),'Pemenang');X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(kk),'Kas');
     offer(c.nama+' - rekap '+sLab(last)+'.xlsx',new Blob([X.write(wb,{type:'array',bookType:'xlsx'})]))}
   catch(err){toast('Gagal menyiapkan Excel')}b.disabled=false;b.textContent='Unduh rekap Excel'});
