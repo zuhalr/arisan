@@ -48,7 +48,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
 <header class="top">
   <div class="bar">
     <div class="brand"><h1 id="tNama">Arisan 2026</h1><span id="tSub">Memuat data…</span></div>
-    <div class="me"><span id="who"></span><button id="out" class="btn">Keluar</button></div>
+    <div class="me"><span id="who"></span><button id="out" class="btn">Keluar</button><button id="login" class="btn" hidden>Masuk pengurus</button></div>
     <div class="mnav"><button id="mPrev" aria-label="Bulan sebelumnya">‹</button><select id="mSel" aria-label="Pilih bulan"></select><button id="mNext" aria-label="Bulan berikutnya">›</button></div>
   </div>
   <nav class="tabs scroll" id="tabs">
@@ -80,7 +80,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
 .qty{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:14px}.qty span{flex:1}.qty button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;font-weight:700}.qty button:disabled{opacity:.4;cursor:not-allowed}.qty b{font-size:22px;min-width:1.4em;text-align:center}
 .slots{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.slots small{color:#8a5a00;background:var(--accbg);border-radius:99px;padding:1px 8px;font-size:12px;font-weight:700}.slots li.next{background:#fffdf5;border:1.5px dashed #d9c48a}
 .slots li{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 6px 4px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
-.slots .k{font-size:13px;color:var(--mute);width:62px;flex:none}.slots .n{flex:1;font-weight:700}.slots li.empty .n{color:#8a949e;font-weight:400}
+.slots .k{font-size:13px;color:var(--mute);width:62px;flex:none}.slots .n{flex:1;font-weight:700}.slots li.empty .n{color:#8a949e;font-weight:400}.slots .by{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:1px}body.publik #tabs{display:none!important}
 .slots li.edit{padding:8px 10px}.trf{display:flex;flex-wrap:wrap;gap:8px;flex:1}.trf select{flex:1 1 200px;width:auto;color:var(--ink);background:var(--bg)}.trf .btn{min-height:44px}.slots .trf button{opacity:1;text-decoration:none;font-size:15px;padding:0 16px}
 .slots button{border:0;background:none;color:var(--link);min-height:40px;padding:0 10px;font-size:13px;text-decoration:underline}
 .opts{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:14px;align-items:center}.opts label{display:flex;gap:8px;align-items:center;min-height:44px}
@@ -254,6 +254,7 @@ body.locked{overflow:hidden}
     <svg class="jarmini" viewBox="0 0 300 360" aria-hidden="true"><path d="M50 80 L70 318 Q72 333 87 333 L213 333 Q228 333 230 318 L250 80 Z" fill="#e3f0fa" stroke="#6b7c8e" stroke-width="10"/><rect x="38" y="52" width="224" height="40" rx="12" fill="#ffc83d"/><rect x="90" y="250" width="70" height="26" rx="13" fill="#e0564a"/><rect x="150" y="280" width="70" height="26" rx="13" fill="#ffbe0b"/><rect x="100" y="210" width="70" height="26" rx="13" fill="#ffbe0b" transform="rotate(-20 135 223)"/></svg>
     <h1>Arisan 2026</h1>
     <p class="mute">Khusus pengurus arisan.</p>
+    <p class="alinks" id="aBack" hidden><button type="button" class="link" data-close>← Kembali ke kocokan (tanpa login)</button></p>
     <div data-v="muat"><p class="mute">Memeriksa akun…</p></div>
     <form data-v="masuk" id="fMasuk" hidden>
       <label class="f">Email<input class="in" name="email" type="email" autocomplete="email" required></label>
@@ -303,6 +304,7 @@ body.locked{overflow:hidden}
   .tabs button{flex-direction:column;gap:2px;min-height:54px;padding:4px 2px;border-radius:12px;font-size:12px;justify-content:center}.tabs svg{width:22px;height:22px}
   #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
   .band{padding:20px 16px}
+  body.publik{padding-bottom:env(safe-area-inset-bottom)}
   .slots .n small{display:inline-block;white-space:nowrap}.slots li{padding-left:12px}.slots .k{width:56px}
   .opts label{width:100%}
   #iList .row{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0}#iList .who{gap:8px}#iList .who .no{width:1.6em}
@@ -311,7 +313,7 @@ body.locked{overflow:hidden}
 }
 @media(min-width:601px) and (max-width:860px){.tabs{scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{padding:0 11px;gap:6px}}
 </style>
-<script type="module" src="app.js?v=35f51881fd"></script>
+<script type="module" src="app.js?v=15ea33aacc"></script>
 
 </body>
 </html>

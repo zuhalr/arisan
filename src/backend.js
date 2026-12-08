@@ -7,7 +7,7 @@ import {
 } from 'firebase/auth';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  doc, collection, setDoc, deleteDoc, getDoc, onSnapshot
+  doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, serverTimestamp
 } from 'firebase/firestore';
 
 // Konfigurasi aplikasi web Firebase (proyek arisan-2026). Ini bukan rahasia:
@@ -42,7 +42,7 @@ export function createBackend() {
   const C = p => ({
     onSnapshot: (cb, err) => onSnapshot(collection(fs, p), s => cb({ docs: s.docs.map(wrapDoc), metadata: s.metadata }), err),
   });
-  const db = { doc: D, collection: C };
+  const db = { doc: D, collection: C, ts: () => serverTimestamp() };
 
   const who = u => u && { email: u.email, emailVerified: u.emailVerified };
   const A = {
