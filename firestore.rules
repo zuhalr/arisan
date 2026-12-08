@@ -4,7 +4,13 @@ rules_version = '2';
 // - Hanya pemilik dan pengurus yang terdaftar (koleksi pengurus/{email}) yang bisa membaca & mengubah data.
 // - Email wajib sudah diverifikasi.
 // - Hanya pemilik (dan pengurus berperan "admin") yang bisa menambah atau menghapus pengurus.
-// - Email yang belum didaftarkan tidak bisa membaca apa pun.
+// - Email yang belum didaftarkan tidak bisa membaca data iuran, kas, maupun pengaturan.
+// - Kocokan terbuka tanpa login (sejak 8 Des 2026, atas permintaan pemilik):
+//   * publik/info (nama arisan, jumlah pemenang, daftar nama peserta) dan kocokan/{bulan}
+//     (pemenang, jumlah pemenang, tempat) boleh dibaca siapa saja.
+//   * Tanpa login hanya boleh MENAMBAH SATU pemenang di bulan berjalan (WIB), dicatat jamnya.
+//     Membatalkan, mengganti urutan, mengubah jumlah pemenang, menentukan tuan rumah: tetap pengurus.
+//   * Untuk menutup lagi: hapus baris "allow read: if true" dan "allow update: if request.auth == null ..."
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -42,6 +48,51 @@ service cloud.firestore {
     match /bulan/{bulan} {
       allow read: if isPengurus();
       allow write: if isPengurus() && bulan.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    // ---- Kocokan tanpa login ----
+    function idBulan(k) { return k.matches('^[0-9]{4}-[0-9]{2}$'); }
+
+    // true bila k (YYYY-MM) adalah bulan berjalan menurut waktu Jakarta (UTC+7)
+    function bulanIni(k) {
+      let t = request.time + duration.value(7, 'h');
+      let p = k.split('-');
+      return int(p[0]) == t.year() && int(p[1]) == t.month();
+    }
+
+    // Tanpa login: tambah tepat satu pemenang di akhir daftar, tanpa mengubah yang lain.
+    function tambahSatuPemenang(k) {
+      let info = get(/databases/$(database)/documents/publik/info).data;
+      let lama = resource.data.get('menang', []);
+      let baru = request.resource.data.get('menang', []);
+      let n = lama.size();
+      let id = baru[baru.size() - 1];
+      let sah = request.resource.data.get('sah', {});
+      return bulanIni(k)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['menang', 'sah'])
+        && baru.size() == n + 1
+        && baru[0:n] == lama
+        && id is string
+        && !(id in lama)
+        && id in info.ids
+        && !(id in info.get('sudah', []))
+        && baru.size() <= resource.data.get('jumlah', info.perBulan)
+        && (n > 0 || info.tuanRumah == false)
+        && sah.diff(resource.data.get('sah', {})).affectedKeys().hasOnly([id])
+        && sah[id].keys().hasOnly(['t', 'oleh'])
+        && sah[id].t == request.time
+        && sah[id].oleh == 'tanpa login';
+    }
+
+    match /publik/{doc} {
+      allow read: if true;
+      allow write: if isPengurus() && doc == 'info';
+    }
+
+    match /kocokan/{bulan} {
+      allow read: if true;
+      allow write: if isPengurus() && idBulan(bulan);
+      allow update: if request.auth == null && idBulan(bulan) && tambahSatuPemenang(bulan);
     }
   }
 }
