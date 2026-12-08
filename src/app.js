@@ -7,6 +7,7 @@ const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','S
 const idx=k=>{const[y,m]=k.split('-').map(Number);return y*12+m-1};
 const key=i=>Math.floor(i/12)+'-'+String(i%12+1).padStart(2,'0');
 const lab=k=>BLN[idx(k)%12]+' '+Math.floor(idx(k)/12);const sLab=k=>BLN[idx(k)%12].slice(0,3)+' '+String(Math.floor(idx(k)/12)).slice(2);
+const todayD=()=>{const d=new Date(Date.now()+7*3600e3);return d.toISOString().slice(0,10)};
 const now=new Date();const today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const randInt=n=>{const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
@@ -15,9 +16,15 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 const merge=(a,b)=>{if(!isObj(b))return b==null?a:b;const o=isObj(a)?{...a}:{};for(const k in b)o[k]=merge(o[k],b[k]);return o};
 const ls={get(k,d){try{const v=localStorage.getItem('arisan.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('arisan.'+k,JSON.stringify(v))}catch(e){}}};
+/* kocokan tanpa login dibuka sampai Rabu 9 Des 2026 pukul 24.00 WIB (harus sama dengan publikBuka() di firestore.rules) */
+const PUBLIK_SAMPAI=Date.UTC(2026,11,9,17,0,0);const publikBuka=()=>Date.now()<PUBLIK_SAMPAI;
+/* bulan k terkunci mulai tanggal 10 bulan berikutnya pukul 00.00 WIB; setelah itu hanya pemilik yang bisa mengubah (sama dengan terkunci() di firestore.rules) */
+const kunciDari=k=>{const i=idx(k)+1;return Date.UTC(Math.floor(i/12),i%12,10)-7*3600e3};
+const terkunci=k=>!S.owner&&Date.now()>=kunciDari(k);
+const roM=k=>!S.canWrite||terkunci(k);
 const DEF={nama:'Arisan 2026',iuran:100000,hadiah:1980000,perBulan:4,konsumsi:10000,mulai:today,tuanRumah:true,modeTR:'pilih',kasPersen:10};
 
-const S={noteId:null,trEdit:null,cfg:null,peserta:null,bulan:{},exists:{},db:null,mem:false,canWrite:false,user:null,peran:null,admin:false,pengurus:[],loaded:{cfg:false,ps:false,bl:false,kc:false,info:false},braw:{},kocok:{},info:null,publik:false,
+const S={noteId:null,trEdit:null,cfg:null,peserta:null,bulan:{},exists:{},db:null,mem:false,canWrite:false,user:null,peran:null,admin:false,pengurus:[],loaded:{cfg:false,ps:false,bl:false,kc:false,info:false},braw:{},kocok:{},info:null,publik:false,owner:false,
   M:null,view:'kocokan',absent:{},drawn:null,busy:false,sound:ls.get('sound',true),onlyPaid:ls.get('onlyPaid',false),iF:'all',pF:'all',editId:null};
 const Q={};
 const cfg=()=>({...DEF,...(S.cfg||{})});
@@ -41,6 +48,7 @@ function note(t){const e=$('#note');e.hidden=!t;e.textContent=t||''}
 /* ---- penyimpanan: satu tulis per dokumen, digabung bila beruntun ---- */
 function save(path,patch,replace){
   if(!S.canWrite||!S.db){toast('Belum masuk — perubahan tidak disimpan');return}
+  const mk=/^(bulan|kocokan)\/(\d{4}-\d{2})$/.exec(path);if(mk&&terkunci(mk[2])){toast(lab(mk[2])+' sudah terkunci. Hanya pemilik yang bisa mengubahnya.');render();return}
   S.db.doc(path).set(patch,!replace).catch(e=>{const c=e&&e.code;
     toast(c==='permission-denied'?'Tidak punya izin menyimpan. Pastikan akun Anda terdaftar sebagai pengurus.':'Gagal menyimpan ('+(c||'galat')+'). Coba lagi.')});
   render();
@@ -88,6 +96,7 @@ function draw(){
   const ps=plist(),aktif=ps.filter(p=>p.aktif).length;
   $('#tNama').textContent=c.nama;document.title=c.nama;
   $('#tSub').textContent=!S.loaded.ps?'Memuat data…':S.publik?`${aktif} peserta · ${c.perBulan} pemenang per bulan · kocokan tanpa login`:`${aktif} peserta · iuran ${rp(c.iuran)} · ${c.perBulan} pemenang per bulan`;
+  const lk=S.canWrite&&terkunci(S.M),ln=$('#lockNote');ln.hidden=!lk;if(lk)ln.textContent=lab(S.M)+' sudah terkunci sejak '+new Date(kunciDari(S.M)).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'})+'. Hanya pemilik yang bisa mengubahnya.';
   $('#login').hidden=!S.publik;$('#out').hidden=S.publik;$('#who').textContent=S.publik?'':(S.user&&S.user.email)||'';
   const sel=$('#mSel');const opts=ms.map(k=>`<option value="${k}">${lab(k)}</option>`).join('');if(sel.dataset.o!==opts){sel.innerHTML=opts;sel.dataset.o=opts}sel.value=S.M;
   $('#mPrev').disabled=S.M===ms[0];$('#mNext').disabled=S.M===ms[ms.length-1];
@@ -105,7 +114,7 @@ function drawSlips(n){const show=Math.min(n,30);if(show===slipN)return;slipN=sho
   $('#slips').innerHTML=h}
 
 function drawKocok(){
-  const c=cfg(),k=S.M,m=mon(k),menang=m.menang||[],q=quota(k),pool=eligible(),w=wins(),nk=nextK(k),tg=target(k),ro=!S.canWrite,host=c.tuanRumah,live=S.canWrite||(S.publik&&!!tg&&tg.k===today),sah=m.sah||{};
+  const c=cfg(),k=S.M,m=mon(k),menang=m.menang||[],q=quota(k),pool=eligible(),w=wins(),nk=nextK(k),tg=target(k),ro=roM(k),host=c.tuanRumah,live=(S.canWrite&&!terkunci(tg?tg.k:k))||(S.publik&&publikBuka()&&!!tg&&tg.k===today),sah=m.sah||{};
   drawSlips(pool.length);
   $('#kTitle').textContent='Kocokan '+lab(k);
   const tp=tempatOf(k);
@@ -124,7 +133,7 @@ function drawKocok(){
   const trForm=kk=>`<form class="trf" data-tr="${kk}"><select class="in" name="id" aria-label="Pilih tuan rumah ${esc(lab(kk))}" required><option value="">Pilih nama…</option>${bebas.map(p=>`<option value="${esc(p.id)}">${esc(p.nama)}</option>`).join('')}</select><button class="btn light">Simpan</button><button type="button" class="btn" data-trcancel>Batal</button></form>`;
   let sl='';for(let i=0;i<Math.max(q,menang.length);i++){const id=menang[i],p=id&&byId(id),setHost=!p&&i===0&&pilih&&!ro;
     if(setHost&&S.trEdit===k){sl+=`<li class="empty edit"><span class="k">Arisan 1</span>${trForm(k)}</li>`;continue}
-    const sr=p&&sah[id],by=sr?'disahkan '+(jam(sr.t)?jam(sr.t)+' · ':'')+(sr.oleh==='tanpa login'?'tanpa login':S.publik?'oleh pengurus':esc(sr.oleh||'')):'';
+    const sr=p&&sah[id],by=sr?'disahkan '+(jam(sr.t)?jam(sr.t)+' · ':'')+(sr.oleh==='tanpa login'?'tanpa login':S.publik?'oleh pengurus':esc(sr.oleh||''))+(typeof sr.ulang==='number'?' · dikocok '+(sr.ulang+1)+' kali':''):'';
     sl+=`<li class="${p?'':'empty'}"><span class="k">Arisan ${i+1}</span><span class="n">${p?esc(p.nama):setHost?'tuan rumah belum ditentukan':'belum dikocok'}${host&&i===0?' <small class="tag">tuan rumah</small>':''}${by?`<span class="by">${by}</span>`:''}</span>${p&&!ro?`<button data-undo="${k}|${i}">batalkan</button>`:setHost?`<button data-trset="${k}">tentukan</button>`:''}</li>`}
   if(host){const nm=mon(nk).menang||[],h=nm[0]&&byId(nm[0]);
     if(!h&&pilih&&!ro&&S.trEdit===nk)sl+=`<li class="next empty edit"><span class="k">${esc(BLN[idx(nk)%12])}</span>${trForm(nk)}</li>`;
@@ -159,12 +168,13 @@ async function kocok(){
 }
 $('#kActs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.k;
   if(a==='go')kocok();
-  else if(a==='back'){S.drawn=null;render()}
+  else if(a==='back'){const kk=ukey(S.tgt);ls.set(kk,(ls.get(kk,0)||0)+1);S.drawn=null;render()}
   else if(a==='ok'){const t=S.tgt,id=S.drawn,arr=[...(mon(t.k).menang||[])];if(!arr.includes(id))arr.push(id);const p=byId(id);S.drawn=null;
-    const rec={t:B.db.ts(),oleh:S.publik?'tanpa login':S.user.email};
+    const uk=ukey(t),rec={t:B.db.ts(),oleh:S.publik?'tanpa login':S.user.email,ulang:ls.get(uk,0)||0};ls.set(uk,0);
     if(S.publik){B.db.doc('kocokan/'+t.k).set({menang:arr,sah:{[id]:rec}},true).catch(e=>toast(e&&e.code==='permission-denied'?'Gagal mengesahkan: hasil kocokan sudah berubah atau bulan ini sudah lengkap. Coba lagi.':'Gagal mengesahkan ('+(e&&e.code||'galat')+'). Coba lagi.'));render()}
     else saveMonth(t.k,{menang:arr,sah:{[id]:rec}});
     toast((p?p.nama:'Pemenang')+(t.host?' jadi tuan rumah '+lab(t.k)+' (Arisan 1)':' disahkan jadi Arisan ke-'+arr.length))}});
+const ukey=t=>'ulang.'+(t?t.k+'.'+t.no:'');
 function setQ(d){const k=S.M,n=(mon(k).menang||[]).length,v=Math.min(12,Math.max(1,n,quota(k)+d));saveMonth(k,{jumlah:v});toast(`Pemenang ${lab(k)}: ${v} orang`)}
 $('#qMinus').addEventListener('click',()=>setQ(-1));$('#qPlus').addEventListener('click',()=>setQ(1));
 let armed=null;
@@ -191,7 +201,7 @@ function drawIuran(){
   $('#iTitle').textContent='Iuran '+lab(k);
   $('#iSum').innerHTML=`<div><b>${rp(got)}</b><span>terkumpul dari ${rp(target)}</span><div class="meter"><i style="width:${target?Math.min(100,got/target*100).toFixed(1):0}%"></i></div></div>
     <div><b>${rp(cash)}</b><span>cash</span></div><div><b>${rp(tf)}</b><span>transfer</span></div><div><b>${bad.length} orang</b><span>belum lunas</span></div>`;
-  const ro=!S.canWrite;let i=0;
+  const ro=roM(k);let i=0;
   const list=rows.filter(p=>(!q||p.nama.includes(q))&&(S.iF==='all'||(S.iF==='bad'?sal[p.id]<0:sal[p.id]>=0)));
   setHTML($('#iList'),list.map(p=>{const b=bay[p.id]||{},paid=(b.c||0)+(b.t||0),[cl,tx]=statusOf(sal[p.id],paid);i++;
     return `<div class="row" data-id="${esc(p.id)}"><div class="who"><span class="no">${i}</span><div><b>${esc(p.nama)}</b><span class="st ${cl}">${tx}</span>${b.n?` <small>· ${esc(b.n)}</small>`:''}</div></div>
@@ -231,7 +241,7 @@ function drawKas(){
   const m=mon(k),n=(m.menang||[]).length;
   $('#kdTitle').textContent='Pengeluaran '+lab(k);
   $('#kdHadiah').innerHTML=`<span>Hadiah ${n} pemenang × ${rp(c.hadiah)}</span><b class="num">${rp(n*c.hadiah)}</b>`;
-  const ro=!S.canWrite;
+  const ro=roM(S.M);
   setHTML($('#kdLines'),sel.lines.map((l,i)=>`<div class="line" data-i="${i}"><input class="in" data-f="k" value="${esc(l.k)}" aria-label="Keterangan" ${ro?'disabled':''}><input class="in num" data-f="j" inputmode="numeric" value="${fmt.format(+l.j||0)}" aria-label="Jumlah" ${ro?'disabled':''}>${ro?'':`<button class="x" data-del="${i}" aria-label="Hapus baris">×</button>`}</div>`).join('')+(m.keluar?'':'<p class="mute">Baris konsumsi di atas otomatis (konsumsi per orang × peserta). Ubah bila berbeda.</p>'));
   $('#kdAdd').disabled=ro;
   const hh=c.tuanRumah&&hostOf(k)&&byId(hostOf(k));$('#kdTempat').placeholder=hh?'Otomatis: Rumah '+hh.nama+' (Arisan 1)':'Otomatis dari Arisan 1, atau ketik sendiri';
@@ -275,8 +285,8 @@ $('#pAdd').addEventListener('click',()=>{const names=$('#pNew').value.split('\n'
   if(!add.length){toast('Nama-nama itu sudah terdaftar');return}$('#pNew').value='';save('arisan/peserta',{list:[...cur,...add]});toast(add.length+' peserta ditambahkan')});
 
 /* atur */
-function drawAtur(){drawPengurus();const c=cfg(),f=$('#cfgForm');for(const n of['nama','mulai','iuran','hadiah','perBulan','konsumsi','kasPersen']){const el=f.elements[n];if(document.activeElement!==el)el.value=typeof c[n]==='number'&&n!=='perBulan'&&n!=='kasPersen'?fmt.format(c[n]):(c[n]??'');el.disabled=!S.canWrite}f.elements.modeTR.value=c.tuanRumah===false?'off':(c.modeTR==='kocok'?'kocok':'pilih');f.elements.modeTR.disabled=!S.canWrite}
-$('#cfgForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target.elements,o={nama:f.nama.value.trim()||'Arisan',mulai:f.mulai.value||cfg().mulai,iuran:num(f.iuran.value),hadiah:num(f.hadiah.value),perBulan:Math.max(1,num(f.perBulan.value)),konsumsi:num(f.konsumsi.value),kasPersen:Math.min(100,num(f.kasPersen.value)),tuanRumah:f.modeTR.value!=='off',modeTR:f.modeTR.value==='kocok'?'kocok':'pilih'};
+function drawAtur(){drawPengurus();const c=cfg(),f=$('#cfgForm');for(const n of['nama','mulai','iuran','hadiah','perBulan','konsumsi','kasPersen']){const el=f.elements[n];if(document.activeElement!==el)el.value=typeof c[n]==='number'&&n!=='perBulan'&&n!=='kasPersen'?fmt.format(c[n]):(c[n]??'');el.disabled=!S.owner}f.elements.modeTR.value=c.tuanRumah===false?'off':(c.modeTR==='kocok'?'kocok':'pilih');f.elements.modeTR.disabled=!S.owner;f.querySelector('button[type=submit]').hidden=!S.owner;$('#cfgOwnerOnly').hidden=S.owner;$('#restoreWrap').hidden=!S.owner;$('#bkWrap').hidden=!S.owner;const bd=$('#bkDate');if(!bd.value)bd.value=todayD()}
+$('#cfgForm').addEventListener('submit',e=>{e.preventDefault();if(!S.owner){toast('Hanya pemilik yang bisa mengubah pengaturan');return}const f=e.target.elements,o={nama:f.nama.value.trim()||'Arisan',mulai:f.mulai.value||cfg().mulai,iuran:num(f.iuran.value),hadiah:num(f.hadiah.value),perBulan:Math.max(1,num(f.perBulan.value)),konsumsi:num(f.konsumsi.value),kasPersen:Math.min(100,num(f.kasPersen.value)),tuanRumah:f.modeTR.value!=='off',modeTR:f.modeTR.value==='kocok'?'kocok':'pilih'};
   if(!o.iuran){toast('Isi besar iuran');return}document.activeElement?.blur();save('arisan/pengaturan',o);toast('Pengaturan disimpan')});
 function offer(filename,data){try{const blob=data instanceof Blob?data:new Blob([data],{type:/\.json$/.test(filename)?'application/json':'application/octet-stream'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('File diunduh: '+filename)}catch(e){toast('Gagal mengunduh file')}}
@@ -291,10 +301,19 @@ $('#dlXlsx').addEventListener('click',async e=>{const b=e.currentTarget;b.disabl
     const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(iur),'Iuran');X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(pem),'Pemenang');X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(kk),'Kas');
     offer(c.nama+' - rekap '+sLab(last)+'.xlsx',new Blob([X.write(wb,{type:'array',bookType:'xlsx'})]))}
   catch(err){toast('Gagal menyiapkan Excel')}b.disabled=false;b.textContent='Unduh rekap Excel'});
-$('#dlJson').addEventListener('click',()=>{const bulan={};for(const k of months()){const m=mon(k);if(Object.keys(m).length)bulan[k]=m}
-  offer('arisan-cadangan-'+today+'.json',JSON.stringify({versi:1,cfg:cfg(),peserta:plist(),bulan},null,1))});
+function backupObj(){const bulan={};for(const k of months()){const m=mon(k);if(Object.keys(m).length)bulan[k]=m}return{versi:1,cfg:cfg(),peserta:plist(),bulan}}
+$('#dlJson').addEventListener('click',()=>offer('arisan-cadangan-'+todayD()+'.json',JSON.stringify(backupObj(),null,1)));
+$('#bkGet').addEventListener('click',e=>busyBtn(e.currentTarget,async()=>{const d=$('#bkDate').value;if(!d)return;
+  try{const s=await B.db.doc('cadangan/'+d).get();if(!s.exists){toast('Tidak ada cadangan untuk '+d);return}const x=s.data();offer('arisan-cadangan-otomatis-'+d+'.json',JSON.stringify(JSON.parse(x.data),null,1))}
+  catch(err){toast('Gagal mengambil cadangan ('+(err.code||'galat')+')')}}));
+/* cadangan harian otomatis: sekali per hari, saat aplikasi pengurus pertama kali selesai memuat data */
+let bkDone=false;
+async function autoBackup(){if(bkDone||!S.canWrite||S.publik||!plist().length)return;bkDone=true;const d=todayD();if(ls.get('bk',null)===d)return;
+  try{if(S.owner){const s=await B.db.doc('cadangan/'+d).get();if(s.exists){ls.set('bk',d);return}}
+    await B.db.doc('cadangan/'+d).set({versi:1,dibuat:B.db.ts(),oleh:S.user.email.toLowerCase(),data:JSON.stringify(backupObj())},false);ls.set('bk',d)}
+  catch(e){if(e&&e.code==='permission-denied')ls.set('bk',d)}}
 let pend=null;
-$('#upJson').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const box=$('#restoreBox');
+$('#upJson').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;if(!S.owner){toast('Hanya pemilik yang bisa memulihkan cadangan');return}const box=$('#restoreBox');
   try{const d=JSON.parse(await file.text());if(!d||!Array.isArray(d.peserta)||!isObj(d.bulan))throw 0;pend=d;box.hidden=false;
     box.innerHTML=`<span>Cadangan berisi ${d.peserta.length} peserta dan ${Object.keys(d.bulan).length} bulan. Semua data sekarang akan ditimpa.</span><span class="acts"><button class="btn pri" data-r="ok">Timpa dengan cadangan</button><button class="btn" data-r="no">Batal</button></span>`}
   catch(err){pend=null;box.hidden=true;toast('File cadangan tidak dikenali')}});
@@ -321,14 +340,14 @@ const AUTHMSG={'auth/invalid-credential':'Email atau kata sandi salah.','auth/wr
 const amsg=e=>AUTHMSG[e&&e.code]||('Gagal ('+((e&&e.code)||'galat')+').');
 let B=null,unsubs=[];
 function showAuth(v){$('#auth').hidden=false;document.body.classList.add('locked');for(const el of document.querySelectorAll('#auth [data-v]'))el.hidden=el.dataset.v!==v;
-  for(const m of document.querySelectorAll('#auth .amsg'))m.textContent='';$('#aBack').hidden=!!S.user||v==='muat';const f=document.querySelector(`#auth [data-v="${v}"] input`);if(f)setTimeout(()=>f.focus(),50)}
+  for(const m of document.querySelectorAll('#auth .amsg'))m.textContent='';$('#aBack').hidden=!!S.user||v==='muat'||!publikBuka();const f=document.querySelector(`#auth [data-v="${v}"] input`);if(f)setTimeout(()=>f.focus(),50)}
 function hideAuth(){$('#auth').hidden=true;document.body.classList.remove('locked')}
 function stopData(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];clearTimeout(syncT);S.cfg=null;S.peserta=null;S.bulan={};S.braw={};S.kocok={};S.info=null;S.pengurus=[];S.loaded={cfg:false,ps:false,bl:false,kc:false,info:false};S.drawn=null;slipN=-1;
   S.publik=false;document.body.classList.remove('publik')}
 function startData(){
   note('Memuat data arisan…');
   const slow=setTimeout(()=>{if(!(S.loaded.cfg&&S.loaded.ps&&S.loaded.bl&&S.loaded.kc))note('Data belum bisa dimuat. Periksa koneksi internet — halaman akan memperbarui sendiri begitu tersambung.')},10000);
-  const ready=()=>{syncPublik();if(S.loaded.cfg&&S.loaded.ps&&S.loaded.bl&&S.loaded.kc){clearTimeout(slow);note(!navigator.onLine?OFF:plist().length?'':S.admin?'Database masih kosong. Buka Atur → Pulihkan dari cadangan untuk memasukkan data lama, atau tambahkan peserta di tab Peserta.':'Belum ada peserta.')}};
+  const ready=()=>{syncPublik();if(S.loaded.cfg&&S.loaded.ps&&S.loaded.bl&&S.loaded.kc){clearTimeout(slow);setTimeout(autoBackup,2500);note(!navigator.onLine?OFF:plist().length?'':S.admin?'Database masih kosong. Buka Atur → Pulihkan dari cadangan untuk memasukkan data lama, atau tambahkan peserta di tab Peserta.':'Belum ada peserta.')}};
   const fail=e=>{clearTimeout(slow);note(e&&e.code==='permission-denied'?'Akun ini tidak punya izin membaca data arisan.':'Data tidak bisa dimuat ('+(e&&e.code||'galat')+').')};
   unsubs.push(B.db.doc('arisan/pengaturan').onSnapshot(s=>{S.cfg=s.exists?s.data():null;S.loaded.cfg=true;ready();render()},fail));
   unsubs.push(B.db.doc('arisan/peserta').onSnapshot(s=>{S.peserta=s.exists?(s.data().list||[]):[];S.loaded.ps=true;ready();render()},fail));
@@ -350,6 +369,7 @@ function syncPublik(){if(!S.canWrite||S.publik)return;clearTimeout(syncT);syncT=
 /* tanpa login: hanya tab Kocokan */
 function startPublic(){
   S.publik=true;document.body.classList.add('publik');S.view='kocokan';note('Memuat kocokan…');
+  const left=PUBLIK_SAMPAI-Date.now();if(left>0&&left<2147483647)setTimeout(()=>{if(S.publik&&!S.user)onUser(null)},left+1000);
   const fail=e=>note('Kocokan belum bisa dimuat ('+(e&&e.code||'galat')+'). Periksa koneksi lalu muat ulang halaman.');
   const ready=()=>{if(S.loaded.info&&S.loaded.kc)note(navigator.onLine?'':OFF)};
   unsubs.push(B.db.doc('publik/info').onSnapshot(s=>{const d=s.exists?s.data():{},o={};for(const f of['nama','perBulan','tuanRumah','modeTR','mulai'])if(d[f]!==undefined)o[f]=d[f];
@@ -357,15 +377,15 @@ function startPublic(){
   unsubs.push(B.db.collection('kocokan').onSnapshot(qs=>{const b={};for(const d of qs.docs)b[d.id]=d.data();S.kocok=b;S.braw={};compose();S.loaded.bl=S.loaded.kc=true;ready();render()},fail));
 }
 async function onUser(u){
-  stopData();S.db=null;S.canWrite=false;
-  if(!u){S.user=null;hideAuth();startPublic();route();return}
+  stopData();S.db=null;S.canWrite=false;S.owner=false;bkDone=false;
+  if(!u){S.user=null;if(!publikBuka()){showAuth('masuk');return}hideAuth();startPublic();route();return}
   S.user=u;$('#who').textContent=u.email;
   if(!u.emailVerified){$('#aVerEmail').textContent=u.email;showAuth('verif');return}
   const email=u.email.toLowerCase();let peran=OWNERS.includes(email)?'pemilik':null;
   if(!peran){showAuth('muat');try{const s=await B.db.doc('pengurus/'+email).get();if(s.exists)peran=s.data().peran||'pengurus'}
     catch(e){if(e&&e.code!=='permission-denied'){$('#aNotEmail').textContent=u.email;showAuth('bukan');$('#aNotMsg').textContent='Tidak bisa memeriksa akun ('+(e.code||'galat')+'). Periksa koneksi lalu tekan Periksa lagi.';return}}}
   if(!peran){$('#aNotEmail').textContent=u.email;showAuth('bukan');return}
-  S.peran=peran;S.admin=peran==='pemilik'||peran==='admin';S.canWrite=true;S.db=B.db;
+  S.peran=peran;S.owner=peran==='pemilik';S.admin=peran==='pemilik'||peran==='admin';S.canWrite=true;S.db=B.db;
   hideAuth();startData();render();
 }
 const OFF='Sedang offline. Perubahan tetap tersimpan di perangkat ini dan dikirim otomatis begitu online.';

@@ -5,7 +5,9 @@ Aplikasi arisan (pencatatan iuran, kas, peserta) dengan pengocok undian.
 - **Alamat:** https://zuhalr.github.io/arisan/
 - **Data & login:** Firebase proyek `arisan-2026` (Firestore lokasi asia-southeast2 Jakarta, paket gratis Spark). Login email/password dengan verifikasi email.
 - **Akses:** hanya pemilik (`ownerEmails()` di `firestore.rules`) dan email yang didaftarkan di menu **Atur → Pengurus**.
-- **Kocokan tanpa login (sejak 8 Des 2026):** siapa pun yang membuka link langsung melihat tab Kocokan, boleh menekan Kocok dan mengesahkan **satu pemenang berikutnya di bulan berjalan** (dicatat jamnya, "tanpa login"). Membatalkan hasil, mengubah jumlah pemenang, menentukan tuan rumah, serta tab Iuran, Kas, Peserta, Atur tetap harus login pengurus. Untuk menutup lagi, lihat komentar di `firestore.rules`.
+- **Kocokan tanpa login (8–9 Des 2026):** siapa pun yang membuka link langsung melihat tab Kocokan, boleh menekan Kocok dan mengesahkan **satu pemenang berikutnya di bulan berjalan** (dicatat jamnya, "tanpa login", dan berapa kali dikocok). Membatalkan hasil, mengubah jumlah pemenang, menentukan tuan rumah, serta tab Iuran, Kas, Peserta, Atur tetap harus login pengurus. **Tertutup otomatis Rabu 9 Des 2026 pukul 24.00 WIB** (`publikBuka()` di `firestore.rules` dan `PUBLIK_SAMPAI` di `src/app.js`; ubah keduanya untuk membuka lagi).
+- **Bulan terkunci:** setiap bulan terkunci otomatis tanggal 10 bulan berikutnya pukul 00.00 WIB. Setelah itu hanya pemilik yang bisa mengubahnya. Pengaturan dan Pulihkan dari cadangan juga hanya pemilik.
+- **Cadangan otomatis:** aplikasi pengurus menyimpan salinan lengkap sekali sehari ke `cadangan/YYYY-MM-DD` (tidak bisa diubah/dihapus dari aplikasi). Pemilik bisa mengunduhnya di Atur → Unduh cadangan tanggal ini.
 - Data arisan **tidak** disimpan di repo ini.
 
 ## Aturan arisan di aplikasi
@@ -25,8 +27,9 @@ Aturan keamanan: edit `firestore.rules`, salin ke Firebase console → Firestore
 - `arisan/pengaturan` — nama, iuran, hadiah, perBulan, konsumsi, mulai, tuanRumah, modeTR, kasPersen
 - `arisan/peserta` — `list[]` {id, nama, aktif, mulai, keluar?}
 - `bulan/YYYY-MM` — hanya pengurus: `bayar{id:{c,t,n?}}`, `keluar[]` {k, j}, `catatan`
-- `kocokan/YYYY-MM` — boleh dibaca siapa saja: `menang[]` (urut Arisan 1…n; [0] = tuan rumah), `jumlah?`, `tempat?`, `sah{id:{t,oleh}}` (kapan & siapa mengesahkan), `batal{id:{t,oleh}}`
+- `kocokan/YYYY-MM` — boleh dibaca siapa saja: `menang[]` (urut Arisan 1…n; [0] = tuan rumah), `jumlah?`, `tempat?`, `sah{id:{t,oleh,ulang}}` (kapan, siapa mengesahkan, berapa kali dikocok ulang), `batal{id:{t,oleh}}`
 - `publik/info` — salinan untuk kocokan tanpa login (ditulis otomatis oleh aplikasi pengurus): nama, perBulan, tuanRumah, modeTR, mulai, `peserta[]` {id, nama, aktif}, `ids[]` (aktif), `sudah[]` (sudah dapat)
 - `pengurus/{email}` — {peran: pengurus|admin}
+- `cadangan/YYYY-MM-DD` — {versi, dibuat, oleh, data (JSON cadangan)}; hanya pemilik yang bisa membaca
 
 Cadangan: menu Atur → Unduh cadangan (.json), rutin tiap bulan.

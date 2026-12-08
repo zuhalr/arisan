@@ -42,7 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
 .tabs button[aria-selected=true]{background:var(--accbg);border-color:var(--acc);color:var(--ink)}
 .tabs button{display:inline-flex;align-items:center;gap:8px}.tabs svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .top{padding-top:max(14px,env(safe-area-inset-top))}
-.note{background:#fff4d6;color:#5b4300;padding:10px max(5vw,16px);font-size:14px;border-bottom:1px solid #f3e2a9}
+.note.lock{background:#eef2f6;color:#33404d;border-bottom-color:#dfe5ec}.note{background:#fff4d6;color:#5b4300;padding:10px max(5vw,16px);font-size:14px;border-bottom:1px solid #f3e2a9}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}#toast.on{opacity:1}
 </style>
 <header class="top">
@@ -56,6 +56,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
   </nav>
 </header>
 <div id="note" class="note" hidden></div>
+<div id="lockNote" class="note lock" hidden></div>
 <main>
 
 <style>
@@ -224,12 +225,14 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
     <label class="f">Konsumsi per orang (Rp)<input class="in" name="konsumsi" inputmode="numeric" required></label>
     <label class="f">Kas disisihkan (% dari pemasukan)<input class="in" name="kasPersen" inputmode="numeric" required><small>Kas tetap dipegang bendahara: saldo bendahara = kas + sisa iuran atau iuran lebih.</small></label>
     <label class="f" style="grid-column:1/-1">Tuan rumah (tercatat sebagai Arisan 1 di bulan dia jadi tuan rumah)<select class="in" name="modeTR"><option value="pilih">Ditentukan — pilih nama di tab Kocokan</option><option value="kocok">Dikocok — nama pertama yang keluar jadi tuan rumah bulan depan</option><option value="off">Tidak dipakai</option></select></label>
-    <div><button class="btn pri" type="submit">Simpan pengaturan</button></div>
+    <div><button class="btn pri" type="submit">Simpan pengaturan</button><p class="mute" id="cfgOwnerOnly" hidden style="margin:0">Hanya pemilik yang bisa mengubah pengaturan.</p></div>
   </form>
   <h3>Unduh &amp; cadangan</h3>
   <p class="mute">Rekap Excel berisi lembar Iuran (per peserta per bulan), Pemenang, dan Kas. Cadangan .json bisa dipakai untuk memulihkan semua data.</p>
   <div class="acts"><button class="btn pri" id="dlXlsx">Unduh rekap Excel</button><button class="btn" id="dlJson">Unduh cadangan (.json)</button>
-    <label class="btn" for="upJson">Pulihkan dari cadangan…</label><input type="file" id="upJson" accept=".json,application/json" hidden></div>
+    <span id="restoreWrap"><label class="btn" for="upJson">Pulihkan dari cadangan…</label><input type="file" id="upJson" accept=".json,application/json" hidden></span></div>
+  <div id="bkWrap" hidden style="margin-top:16px"><p class="mute" style="margin:0 0 8px">Cadangan otomatis dibuat sekali sehari saat aplikasi pengurus dibuka. Pilih tanggal untuk mengunduhnya, lalu pulihkan lewat tombol di atas bila perlu.</p>
+    <div class="acts"><input class="in" type="date" id="bkDate" aria-label="Tanggal cadangan" style="max-width:200px"><button class="btn" id="bkGet">Unduh cadangan tanggal ini</button></div></div>
   <div id="restoreBox" class="auto" style="margin-top:14px;flex-wrap:wrap;align-items:center" hidden></div>
   <h3 style="margin-top:32px">Pengurus</h3>
   <p class="mute">Hanya pemilik dan email di daftar ini yang bisa masuk. Setelah ditambahkan, pengurus membuka situs ini, memilih <b>Daftar akun baru</b> dengan email tersebut, lalu memverifikasi email. Admin juga bisa menambah dan menghapus pengurus.</p>
@@ -313,7 +316,7 @@ body.locked{overflow:hidden}
 }
 @media(min-width:601px) and (max-width:860px){.tabs{scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{padding:0 11px;gap:6px}}
 </style>
-<script type="module" src="app.js?v=15ea33aacc"></script>
+<script type="module" src="app.js?v=eca425ba0b"></script>
 
 </body>
 </html>
