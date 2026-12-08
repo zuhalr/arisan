@@ -10,7 +10,11 @@ rules_version = '2';
 //     (pemenang, jumlah pemenang, tempat) boleh dibaca siapa saja.
 //   * Tanpa login hanya boleh MENAMBAH SATU pemenang di bulan berjalan (WIB), dicatat jamnya.
 //     Membatalkan, mengganti urutan, mengubah jumlah pemenang, menentukan tuan rumah: tetap pengurus.
-//   * Untuk menutup lagi: hapus baris "allow read: if true" dan "allow update: if request.auth == null ..."
+//   * Tertutup otomatis Rabu 9 Des 2026 pukul 24.00 WIB (fungsi publikBuka). Untuk membuka lagi: ubah tanggalnya.
+// - Sejak 8 Des 2026: bulan terkunci otomatis tanggal 10 bulan berikutnya (00.00 WIB); setelah itu hanya pemilik
+//   yang bisa mengubahnya. Pengaturan (dan memulihkan cadangan, yang menimpa bulan lama) hanya pemilik.
+// - cadangan/{YYYY-MM-DD}: salinan harian, dibuat otomatis oleh aplikasi pengurus, tidak bisa diubah/dihapus
+//   dari aplikasi, hanya pemilik yang bisa membacanya.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -42,16 +46,44 @@ service cloud.firestore {
 
     match /arisan/{doc} {
       allow read: if isPengurus();
-      allow write: if isPengurus() && doc in ['pengaturan', 'peserta'];
+      allow write: if (isOwner() && doc in ['pengaturan', 'peserta']) || (isPengurus() && doc == 'peserta');
+    }
+
+    // Bulan k (YYYY-MM) terkunci mulai tanggal 10 bulan berikutnya pukul 00.00 WIB (= 17.00 UTC tanggal 9)
+    function terkunci(k) {
+      let p = k.split('-');
+      let y = int(p[0]);
+      let m = int(p[1]);
+      return request.time >= timestamp.date(m == 12 ? y + 1 : y, m == 12 ? 1 : m + 1, 10) - duration.value(7, 'h');
+    }
+    function bolehUbahBulan(k) {
+      return k.matches('^[0-9]{4}-[0-9]{2}$') && (isOwner() || (isPengurus() && !terkunci(k)));
     }
 
     match /bulan/{bulan} {
       allow read: if isPengurus();
-      allow write: if isPengurus() && bulan.matches('^[0-9]{4}-[0-9]{2}$');
+      allow write: if bolehUbahBulan(bulan);
+    }
+
+    // Cadangan harian: hanya boleh dibuat untuk tanggal hari ini (WIB), tidak bisa diubah atau dihapus.
+    function hariIni() {
+      let t = request.time + duration.value(7, 'h');
+      return string(t.year()) + '-' + (t.month() < 10 ? '0' : '') + string(t.month()) + '-' + (t.day() < 10 ? '0' : '') + string(t.day());
+    }
+    match /cadangan/{tgl} {
+      allow read: if isOwner();
+      allow create: if isPengurus() && tgl == hariIni()
+        && request.resource.data.keys().hasOnly(['versi', 'dibuat', 'oleh', 'data'])
+        && request.resource.data.data is string
+        && request.resource.data.dibuat == request.time
+        && request.resource.data.oleh == myEmail();
     }
 
     // ---- Kocokan tanpa login ----
     function idBulan(k) { return k.matches('^[0-9]{4}-[0-9]{2}$'); }
+
+    // Kocokan tanpa login dibuka sampai Rabu 9 Des 2026 pukul 24.00 WIB (= Kamis 10 Des 00.00 WIB = 9 Des 17.00 UTC)
+    function publikBuka() { return request.time < timestamp.date(2026, 12, 9) + duration.value(17, 'h'); }
 
     // true bila k (YYYY-MM) adalah bulan berjalan menurut waktu Jakarta (UTC+7)
     function bulanIni(k) {
@@ -79,20 +111,21 @@ service cloud.firestore {
         && baru.size() <= resource.data.get('jumlah', info.perBulan)
         && (n > 0 || info.tuanRumah == false)
         && sah.diff(resource.data.get('sah', {})).affectedKeys().hasOnly([id])
-        && sah[id].keys().hasOnly(['t', 'oleh'])
+        && sah[id].keys().hasOnly(['t', 'oleh', 'ulang'])
+        && sah[id].get('ulang', 0) is int
         && sah[id].t == request.time
         && sah[id].oleh == 'tanpa login';
     }
 
     match /publik/{doc} {
-      allow read: if true;
+      allow read: if publikBuka() || isPengurus();
       allow write: if isPengurus() && doc == 'info';
     }
 
     match /kocokan/{bulan} {
-      allow read: if true;
-      allow write: if isPengurus() && idBulan(bulan);
-      allow update: if request.auth == null && idBulan(bulan) && tambahSatuPemenang(bulan);
+      allow read: if publikBuka() || isPengurus();
+      allow write: if bolehUbahBulan(bulan);
+      allow update: if request.auth == null && publikBuka() && idBulan(bulan) && tambahSatuPemenang(bulan);
     }
   }
 }
