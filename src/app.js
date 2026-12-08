@@ -141,7 +141,7 @@ function drawKocok(){
   const trForm=kk=>`<form class="trf" data-tr="${kk}"><select class="in" name="id" aria-label="Pilih tuan rumah ${esc(lab(kk))}" required><option value="">Pilih nama…</option>${bebas.map(p=>`<option value="${esc(p.id)}">${esc(p.nama)}</option>`).join('')}</select><button class="btn light">Simpan</button><button type="button" class="btn" data-trcancel>Batal</button></form>`;
   let sl='';for(let i=0;i<Math.max(q,menang.length);i++){const id=menang[i],p=id&&byId(id),setHost=!p&&i===0&&pilih&&!ro;
     if(setHost&&S.trEdit===k){sl+=`<li class="empty edit"><span class="k">Arisan 1</span>${trForm(k)}</li>`;continue}
-    const sr=p&&sah[id],by=sr?'disahkan '+(jam(sr.t)?jam(sr.t)+' · ':'')+(sr.oleh==='tanpa login'?'tanpa login':S.publik?'oleh pengurus':esc(sr.oleh||''))+(typeof sr.ulang==='number'?' · dikocok '+(sr.ulang+1)+' kali':''):'';
+    const sr=p&&sah[id],by=sr?'disahkan '+(jam(sr.t)?jam(sr.t)+' · ':'')+(sr.oleh==='tanpa login'?'tanpa login':S.publik?'oleh pengurus':esc(sr.oleh||''))+(typeof sr.ulang==='number'?' · dikocok '+(sr.ulang+1)+' kali':'')+(sr.ket?' · '+esc(sr.ket):''):'';
     sl+=`<li class="${p?'':'empty'}"><span class="k">Arisan ${i+1}</span><span class="n">${p?esc(p.nama):setHost?'tuan rumah belum ditentukan':'belum dikocok'}${host&&i===0?' <small class="tag">tuan rumah</small>':''}${by?`<span class="by">${by}</span>`:''}</span>${p&&!ro?`<button data-undo="${k}|${i}">batalkan</button>`:setHost?`<button data-trset="${k}">tentukan</button>`:''}</li>`}
   if(host){const nm=mon(nk).menang||[],h=nm[0]&&byId(nm[0]);
     if(!h&&pilih&&!ro&&S.trEdit===nk)sl+=`<li class="next empty edit"><span class="k">${esc(BLN[idx(nk)%12])}</span>${trForm(nk)}</li>`;
