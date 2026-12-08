@@ -15,6 +15,8 @@ rules_version = '2';
 //   yang bisa mengubahnya. Pengaturan (dan memulihkan cadangan, yang menimpa bulan lama) hanya pemilik.
 // - cadangan/{YYYY-MM-DD}: salinan harian, dibuat otomatis oleh aplikasi pengurus, tidak bisa diubah/dihapus
 //   dari aplikasi, hanya pemilik yang bisa membacanya.
+// - Sejak 8 Des 2026: peserta disimpan per orang (arisan/peserta.p) dan pengeluaran per baris (bulan.pengeluaran);
+//   format lama (arisan/peserta.list, bulan.keluar) ditolak supaya aplikasi versi lama tidak menimpa data.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -46,7 +48,9 @@ service cloud.firestore {
 
     match /arisan/{doc} {
       allow read: if isPengurus();
-      allow write: if (isOwner() && doc in ['pengaturan', 'peserta']) || (isPengurus() && doc == 'peserta');
+      allow create, update: if ((isOwner() && doc in ['pengaturan', 'peserta']) || (isPengurus() && doc == 'peserta'))
+        && !request.resource.data.keys().hasAny(['list']);
+      allow delete: if isOwner();
     }
 
     // Bulan k (YYYY-MM) terkunci mulai tanggal 10 bulan berikutnya pukul 00.00 WIB (= 17.00 UTC tanggal 9)
@@ -62,7 +66,8 @@ service cloud.firestore {
 
     match /bulan/{bulan} {
       allow read: if isPengurus();
-      allow write: if bolehUbahBulan(bulan);
+      allow create, update: if bolehUbahBulan(bulan) && !request.resource.data.keys().hasAny(['keluar']);
+      allow delete: if bolehUbahBulan(bulan);
     }
 
     // Cadangan harian: hanya boleh dibuat untuk tanggal hari ini (WIB), tidak bisa diubah atau dihapus.

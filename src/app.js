@@ -40,7 +40,11 @@ const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='ob
 const tsMs=t=>!t?0:typeof t.toMillis==='function'?t.toMillis():typeof t.seconds==='number'?t.seconds*1000:0;
 const jam=t=>{const ms=tsMs(t);if(!ms)return'';const d=new Date(ms),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return(k===today?'':d.getDate()+' '+BLN[d.getMonth()].slice(0,3)+' ')+'pukul '+String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0')};
 const mon=k=>{const q=Q[pathOf(k)];let d=S.bulan[k]||{};if(q){d=merge(d,q.inflight);d=q.replace?q.patch:merge(d,q.patch)}return d||{}};
-const plist=()=>{const q=Q['arisan/peserta'];let l=(S.peserta||[]);if(q&&(q.patch||q.inflight))l=(q.patch&&q.patch.list)||(q.inflight&&q.inflight.list)||l;return l};
+const plist=()=>S.peserta||[];
+/* peserta disimpan per orang di arisan/peserta.p {id:{nama,aktif,mulai,keluar?}} supaya dua HP tidak saling menimpa; list[] = format lama */
+function pesertaFrom(d){const m=new Map();for(const p of(d&&d.list)||[])m.set(p.id,p);
+  for(const[id,v]of Object.entries((d&&d.p)||{}))if(v&&v.nama)m.set(id,{...v,id});return[...m.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}
+const newId=pre=>pre+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 function note(t){const e=$('#note');e.hidden=!t;e.textContent=t||''}
@@ -55,20 +59,23 @@ function save(path,patch,replace){
 }
 function applyMem(path,patch){
   if(path==='arisan/pengaturan')S.cfg=merge(S.cfg||{},patch);
-  else if(path==='arisan/peserta')S.peserta=patch.list||S.peserta;
+  else if(path==='arisan/peserta')S.peserta=pesertaFrom(patch);
   else{const k=path.split('/')[1];S.bulan[k]=merge(S.bulan[k]||{},patch)}
 }
 
 /* ---- turunan ---- */
 function months(){const c=cfg();let end=Math.max(idx(today),...Object.keys(S.bulan).map(idx),idx(c.mulai));const o=[];for(let i=idx(c.mulai);i<=end+1;i++)o.push(key(i));return o}
 function owes(p,k){const c=cfg();if(!p.aktif&&!p.keluar)return false;const i=idx(k);return i>=idx(p.mulai||c.mulai)&&i>=idx(c.mulai)&&(!p.keluar||i<=idx(p.keluar))}
-function paidIn(k,id){const b=(mon(k).bayar||{})[id];return b?(b.c||0)+(b.t||0):0}
+function paidIn(k,id){const b=(mon(k).bayar||{})[id];return b?Math.max(0,b.c||0)+Math.max(0,b.t||0):0}
 function saldo(upto){const c=cfg(),ms=months().filter(k=>idx(k)<=idx(upto)),o={};for(const p of plist()){let s=0;for(const k of ms){s+=paidIn(k,p.id);if(owes(p,k))s-=c.iuran}o[p.id]=s}return o}
 function wins(){const o={};for(const k of months())(mon(k).menang||[]).forEach((id,i)=>{if(!o[id])o[id]={k,no:i+1}});return o}
 function sorted(){return plist().slice().sort((a,b)=>a.nama.localeCompare(b.nama,'id'))}
 const byId=id=>plist().find(p=>p.id===id);
-function kas(k){const c=cfg(),m=mon(k),masuk=Object.values(m.bayar||{}).reduce((s,b)=>s+(b.c||0)+(b.t||0),0),hadiah=(m.menang||[]).length*c.hadiah;
-  const lines=m.keluar||defLines(k);const lain=lines.reduce((s,l)=>s+(+l.j||0),0);return{masuk,hadiah,lain,sisa:masuk-hadiah-lain,lines}}
+function linesOf(k){const m=mon(k);
+  if(m.pengeluaran)return Object.entries(m.pengeluaran).filter(([,v])=>v&&v.k!==undefined).sort((a,b)=>(a[1].u||0)-(b[1].u||0)||(a[0]<b[0]?-1:1)).map(([id,v])=>({id,k:v.k,j:+v.j||0}));
+  return(m.keluar||defLines(k)).map((l,i)=>({id:(m.keluar?'k':'d')+i,k:l.k,j:+l.j||0}))}
+function kas(k){const c=cfg(),m=mon(k),masuk=Object.values(m.bayar||{}).reduce((s,b)=>s+Math.max(0,b.c||0)+Math.max(0,b.t||0),0),hadiah=(m.menang||[]).length*c.hadiah;
+  const lines=linesOf(k);const lain=lines.reduce((s,l)=>s+(+l.j||0),0);return{masuk,hadiah,lain,sisa:masuk-hadiah-lain,lines}}
 function defLines(k){const c=cfg(),n=plist().filter(p=>owes(p,k)).length;return n&&c.konsumsi?[{k:'Konsumsi '+fmt.format(c.konsumsi)+' × '+n,j:c.konsumsi*n}]:[]}
 function eligible(){const k=S.M,w=wins(),sal=onlyPaid()?saldo(k):{},ab=S.absent[k]||new Set();
   return sorted().filter(p=>p.aktif&&!w[p.id]&&!ab.has(p.id)&&(!onlyPaid()||sal[p.id]>=0))}
@@ -96,6 +103,7 @@ function draw(){
   const ps=plist(),aktif=ps.filter(p=>p.aktif).length;
   $('#tNama').textContent=c.nama;document.title=c.nama;
   $('#tSub').textContent=!S.loaded.ps?'Memuat data…':S.publik?`${aktif} peserta · ${c.perBulan} pemenang per bulan · kocokan tanpa login`:`${aktif} peserta · iuran ${rp(c.iuran)} · ${c.perBulan} pemenang per bulan`;
+  const pn=$('#pendNote'),pd=S.canWrite&&Object.values(PEND).some(Boolean);pn.hidden=!pd;if(pd)pn.textContent='Ada perubahan yang belum terkirim ke server. Sudah tersimpan di HP ini dan terkirim otomatis begitu tersambung.';
   const lk=S.canWrite&&terkunci(S.M),ln=$('#lockNote');ln.hidden=!lk;if(lk)ln.textContent=lab(S.M)+' sudah terkunci sejak '+new Date(kunciDari(S.M)).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'})+'. Hanya pemilik yang bisa mengubahnya.';
   $('#login').hidden=!S.publik;$('#out').hidden=S.publik;$('#who').textContent=S.publik?'':(S.user&&S.user.email)||'';
   const sel=$('#mSel');const opts=ms.map(k=>`<option value="${k}">${lab(k)}</option>`).join('');if(sel.dataset.o!==opts){sel.innerHTML=opts;sel.dataset.o=opts}sel.value=S.M;
@@ -212,10 +220,11 @@ function drawIuran(){
 $('#iList').addEventListener('click',e=>{if(e.target.closest('[data-ncancel]')){S.noteId=null;document.activeElement?.blur();drawIuran();return}
   const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.row').dataset.id,c=cfg(),k=S.M;
   if(b.dataset.a==='n'){S.noteId=S.noteId===id?null:id;drawIuran();setTimeout(()=>document.querySelector('#iList .nf input')?.focus(),30);return}
-  const cur=(mon(k).bayar||{})[id]||{},x={c:cur.c||0,t:cur.t||0},a=b.dataset.a;
-  if(a==='c'){if(x.c)x.c=0;else{x.c=x.t||c.iuran;x.t=0}}else if(a==='t'){if(x.t)x.t=0;else{x.t=x.c||c.iuran;x.c=0}}
-  else if(a==='p'){if(x.c)x.c+=c.iuran;else if(x.t)x.t+=c.iuran;else x.c=c.iuran}else if(a==='m'){if(x.c)x.c=Math.max(0,x.c-c.iuran);else x.t=Math.max(0,x.t-c.iuran)}
-  saveMonth(k,{bayar:{[id]:x}})});
+  const cur=(mon(k).bayar||{})[id]||{},x={c:Math.max(0,cur.c||0),t:Math.max(0,cur.t||0)},a=b.dataset.a,I=c.iuran,inc=B.db.inc;let pt;
+  if(a==='c')pt=x.c?{c:0}:{c:x.t||I,t:0};else if(a==='t')pt=x.t?{t:0}:{t:x.c||I,c:0};
+  else if(a==='p')pt=x.c?{c:inc(I)}:x.t?{t:inc(I)}:{c:I};
+  else if(a==='m')pt=x.c?(x.c>I?{c:inc(-I)}:{c:0}):(x.t>I?{t:inc(-I)}:{t:0});
+  saveMonth(k,{bayar:{[id]:pt}})});
 $('#iList').addEventListener('submit',e=>{e.preventDefault();const f=e.target,id=f.dataset.note,v=f.n.value.trim();S.noteId=null;document.activeElement?.blur();
   saveMonth(S.M,{bayar:{[id]:{n:v}}});toast(v?'Catatan disimpan':'Catatan dihapus')});
 $('#iSearch').addEventListener('input',()=>drawIuran());
@@ -242,16 +251,19 @@ function drawKas(){
   $('#kdTitle').textContent='Pengeluaran '+lab(k);
   $('#kdHadiah').innerHTML=`<span>Hadiah ${n} pemenang × ${rp(c.hadiah)}</span><b class="num">${rp(n*c.hadiah)}</b>`;
   const ro=roM(S.M);
-  setHTML($('#kdLines'),sel.lines.map((l,i)=>`<div class="line" data-i="${i}"><input class="in" data-f="k" value="${esc(l.k)}" aria-label="Keterangan" ${ro?'disabled':''}><input class="in num" data-f="j" inputmode="numeric" value="${fmt.format(+l.j||0)}" aria-label="Jumlah" ${ro?'disabled':''}>${ro?'':`<button class="x" data-del="${i}" aria-label="Hapus baris">×</button>`}</div>`).join('')+(m.keluar?'':'<p class="mute">Baris konsumsi di atas otomatis (konsumsi per orang × peserta). Ubah bila berbeda.</p>'));
+  setHTML($('#kdLines'),sel.lines.map((l,i)=>`<div class="line" data-id="${esc(l.id)}"><input class="in" data-f="k" value="${esc(l.k)}" aria-label="Keterangan" ${ro?'disabled':''}><input class="in num" data-f="j" inputmode="numeric" value="${fmt.format(+l.j||0)}" aria-label="Jumlah" ${ro?'disabled':''}>${ro?'':`<button class="x" data-del="${esc(l.id)}" aria-label="Hapus baris">×</button>`}</div>`).join('')+(m.pengeluaran||m.keluar?'':'<p class="mute">Baris konsumsi di atas otomatis (konsumsi per orang × peserta). Ubah bila berbeda.</p>'));
   $('#kdAdd').disabled=ro;
   const hh=c.tuanRumah&&hostOf(k)&&byId(hostOf(k));$('#kdTempat').placeholder=hh?'Otomatis: Rumah '+hh.nama+' (Arisan 1)':'Otomatis dari Arisan 1, atau ketik sendiri';
   for(const[id,f]of[['#kdTempat','tempat'],['#kdCatatan','catatan']]){const el=$(id);el.disabled=ro;if(document.activeElement!==el)el.value=m[f]||''}
 }
-const curLines=()=>{const m=mon(S.M);return(m.keluar||defLines(S.M)).map(l=>({...l}))};
+/* bila bulan belum punya daftar per baris, salin baris yang tampil (otomatis/format lama) dulu, lalu ubah satu baris saja */
+function lineBase(k){const m=mon(k);if(m.pengeluaran)return{pengeluaran:{}};const o={};linesOf(k).forEach((l,i)=>o[l.id]={k:l.k,j:l.j,u:i});const p={pengeluaran:o};if(m.keluar)p.keluar=B.db.del();return p}
 $('#kasTbl').addEventListener('click',e=>{const r=e.target.closest('tr[data-k]');if(r){S.M=r.dataset.k;render()}});
-$('#kdLines').addEventListener('change',e=>{const ln=e.target.closest('.line');if(!ln)return;const l=curLines(),i=+ln.dataset.i;l[i][e.target.dataset.f]=e.target.dataset.f==='j'?num(e.target.value):e.target.value.trim();saveMonth(S.M,{keluar:l})});
-$('#kdLines').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const l=curLines();l.splice(+b.dataset.del,1);saveMonth(S.M,{keluar:l})});
-$('#kdAdd').addEventListener('click',()=>{const l=curLines();l.push({k:'Pengeluaran lain',j:0});saveMonth(S.M,{keluar:l});setTimeout(()=>{const x=document.querySelectorAll('#kdLines .line input[data-f=k]');x[x.length-1]?.select()},120)});
+$('#kdLines').addEventListener('change',e=>{const ln=e.target.closest('.line');if(!ln)return;const id=ln.dataset.id,f=e.target.dataset.f,v=f==='j'?num(e.target.value):e.target.value.trim(),p=lineBase(S.M);
+  p.pengeluaran[id]={...(p.pengeluaran[id]||{}),[f]:v};saveMonth(S.M,p)});
+$('#kdLines').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del,p=lineBase(S.M);
+  if(p.keluar||!mon(S.M).pengeluaran)delete p.pengeluaran[id];else p.pengeluaran[id]=B.db.del();saveMonth(S.M,p)});
+$('#kdAdd').addEventListener('click',()=>{const p=lineBase(S.M);p.pengeluaran[newId('l')]={k:'Pengeluaran lain',j:0,u:Date.now()};saveMonth(S.M,p);setTimeout(()=>{const x=document.querySelectorAll('#kdLines .line input[data-f=k]');x[x.length-1]?.select()},120)});
 $('#kdTempat').addEventListener('change',e=>saveMonth(S.M,{tempat:e.target.value.trim()}));
 $('#kdCatatan').addEventListener('change',e=>saveMonth(S.M,{catatan:e.target.value.trim()}));
 
@@ -276,13 +288,13 @@ $('#pSearch').addEventListener('input',()=>drawPeserta());
 $('#pFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.pF=b.dataset.f;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===b);drawPeserta()});
 $('#pTbl').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(b){S.editId=b.dataset.ed;drawPeserta();$('#pTbl input[name=nama]')?.focus()}if(e.target.closest('[data-cancel]')){S.editId=null;drawPeserta()}});
 $('#pTbl').addEventListener('submit',e=>{e.preventDefault();const f=e.target,id=f.dataset.edit,fd=new FormData(f),nama=String(fd.get('nama')).trim().toUpperCase();if(!nama)return;
-  const aktif=!!fd.get('aktif'),list=plist().map(p=>{if(p.id!==id)return p;const o={...p,nama,mulai:String(fd.get('mulai')||p.mulai)};
-    if(!aktif&&p.aktif){o.aktif=false;o.keluar=S.M}else if(aktif){o.aktif=true;delete o.keluar}return o});
-  S.editId=null;document.activeElement?.blur();save('arisan/peserta',{list});toast('Data peserta disimpan')});
+  const aktif=!!fd.get('aktif'),p0=byId(id)||{},o={nama,mulai:String(fd.get('mulai')||p0.mulai||cfg().mulai),aktif:!!p0.aktif};
+  if(!aktif&&p0.aktif){o.aktif=false;o.keluar=S.M}else if(aktif){o.aktif=true;if(p0.keluar)o.keluar=B.db.del()}else if(p0.keluar)o.keluar=p0.keluar;
+  S.editId=null;document.activeElement?.blur();save('arisan/peserta',{p:{[id]:o}});toast('Data peserta disimpan')});
 $('#pAdd').addEventListener('click',()=>{const names=$('#pNew').value.split('\n').map(s=>s.trim().replace(/\s+/g,' ').toUpperCase()).filter(Boolean);if(!names.length)return;
-  const cur=plist(),have=new Set(cur.map(p=>p.nama));let n=cur.reduce((m,p)=>Math.max(m,num(p.id)),0);
-  const add=names.filter(x=>!have.has(x)).map(nama=>({id:'p'+String(++n).padStart(3,'0'),nama,aktif:true,mulai:S.M}));
-  if(!add.length){toast('Nama-nama itu sudah terdaftar');return}$('#pNew').value='';save('arisan/peserta',{list:[...cur,...add]});toast(add.length+' peserta ditambahkan')});
+  const cur=plist(),have=new Set(cur.map(p=>p.nama));
+  const add={};for(const nama of names.filter(x=>!have.has(x)))add[newId('p')]={nama,aktif:true,mulai:S.M};const na=Object.keys(add).length;
+  if(!na){toast('Nama-nama itu sudah terdaftar');return}$('#pNew').value='';save('arisan/peserta',{p:add});toast(na+' peserta ditambahkan');return;toast(add.length+' peserta ditambahkan')});
 
 /* atur */
 function drawAtur(){drawPengurus();const c=cfg(),f=$('#cfgForm');for(const n of['nama','mulai','iuran','hadiah','perBulan','konsumsi','kasPersen']){const el=f.elements[n];if(document.activeElement!==el)el.value=typeof c[n]==='number'&&n!=='perBulan'&&n!=='kasPersen'?fmt.format(c[n]):(c[n]??'');el.disabled=!S.owner}f.elements.modeTR.value=c.tuanRumah===false?'off':(c.modeTR==='kocok'?'kocok':'pilih');f.elements.modeTR.disabled=!S.owner;f.querySelector('button[type=submit]').hidden=!S.owner;$('#cfgOwnerOnly').hidden=S.owner;$('#restoreWrap').hidden=!S.owner;$('#bkWrap').hidden=!S.owner;const bd=$('#bkDate');if(!bd.value)bd.value=todayD()}
@@ -318,7 +330,8 @@ $('#upJson').addEventListener('change',async e=>{const file=e.target.files[0];e.
     box.innerHTML=`<span>Cadangan berisi ${d.peserta.length} peserta dan ${Object.keys(d.bulan).length} bulan. Semua data sekarang akan ditimpa.</span><span class="acts"><button class="btn pri" data-r="ok">Timpa dengan cadangan</button><button class="btn" data-r="no">Batal</button></span>`}
   catch(err){pend=null;box.hidden=true;toast('File cadangan tidak dikenali')}});
 $('#restoreBox').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const box=$('#restoreBox');box.hidden=true;
-  if(b.dataset.r==='ok'&&pend){const d=pend;if(isObj(d.cfg))save('arisan/pengaturan',d.cfg,true);save('arisan/peserta',{list:d.peserta},true);
+  if(b.dataset.r==='ok'&&pend){const d=pend;if(isObj(d.cfg))save('arisan/pengaturan',d.cfg,true);const pm={};for(const p of d.peserta){const{id,...r}=p;if(id)pm[id]=r}save('arisan/peserta',{p:pm},true);
+    for(const k in d.bulan){const m={...d.bulan[k]};if(Array.isArray(m.keluar)){m.pengeluaran=Object.fromEntries(m.keluar.map((l,i)=>['k'+i,{k:l.k,j:+l.j||0,u:i}]));delete m.keluar}d.bulan[k]=m}
     for(const k of months())if(!d.bulan[k]&&S.bulan[k])saveMonth(k,{},true);for(const k in d.bulan)if(/^\d{4}-\d{2}$/.test(k))saveMonth(k,d.bulan[k],true);toast('Data dipulihkan dari cadangan')}pend=null});
 
 /* navigasi */
@@ -342,17 +355,18 @@ let B=null,unsubs=[];
 function showAuth(v){$('#auth').hidden=false;document.body.classList.add('locked');for(const el of document.querySelectorAll('#auth [data-v]'))el.hidden=el.dataset.v!==v;
   for(const m of document.querySelectorAll('#auth .amsg'))m.textContent='';$('#aBack').hidden=!!S.user||v==='muat'||!publikBuka();const f=document.querySelector(`#auth [data-v="${v}"] input`);if(f)setTimeout(()=>f.focus(),50)}
 function hideAuth(){$('#auth').hidden=true;document.body.classList.remove('locked')}
-function stopData(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];clearTimeout(syncT);S.cfg=null;S.peserta=null;S.bulan={};S.braw={};S.kocok={};S.info=null;S.pengurus=[];S.loaded={cfg:false,ps:false,bl:false,kc:false,info:false};S.drawn=null;slipN=-1;
+function stopData(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];clearTimeout(syncT);for(const k in PEND)delete PEND[k];S.cfg=null;S.peserta=null;S.bulan={};S.braw={};S.kocok={};S.info=null;S.pengurus=[];S.loaded={cfg:false,ps:false,bl:false,kc:false,info:false};S.drawn=null;slipN=-1;
   S.publik=false;document.body.classList.remove('publik')}
+const PEND={};const pendOf=(k,s)=>{PEND[k]=!!(s&&s.metadata&&s.metadata.hasPendingWrites)};
 function startData(){
   note('Memuat data arisan…');
   const slow=setTimeout(()=>{if(!(S.loaded.cfg&&S.loaded.ps&&S.loaded.bl&&S.loaded.kc))note('Data belum bisa dimuat. Periksa koneksi internet — halaman akan memperbarui sendiri begitu tersambung.')},10000);
   const ready=()=>{syncPublik();if(S.loaded.cfg&&S.loaded.ps&&S.loaded.bl&&S.loaded.kc){clearTimeout(slow);setTimeout(autoBackup,2500);note(!navigator.onLine?OFF:plist().length?'':S.admin?'Database masih kosong. Buka Atur → Pulihkan dari cadangan untuk memasukkan data lama, atau tambahkan peserta di tab Peserta.':'Belum ada peserta.')}};
   const fail=e=>{clearTimeout(slow);note(e&&e.code==='permission-denied'?'Akun ini tidak punya izin membaca data arisan.':'Data tidak bisa dimuat ('+(e&&e.code||'galat')+').')};
-  unsubs.push(B.db.doc('arisan/pengaturan').onSnapshot(s=>{S.cfg=s.exists?s.data():null;S.loaded.cfg=true;ready();render()},fail));
-  unsubs.push(B.db.doc('arisan/peserta').onSnapshot(s=>{S.peserta=s.exists?(s.data().list||[]):[];S.loaded.ps=true;ready();render()},fail));
-  unsubs.push(B.db.collection('bulan').onSnapshot(qs=>{const b={};for(const d of qs.docs)b[d.id]=d.data();S.braw=b;compose();S.loaded.bl=true;ready();render()},fail));
-  unsubs.push(B.db.collection('kocokan').onSnapshot(qs=>{const b={};for(const d of qs.docs)b[d.id]=d.data();S.kocok=b;compose();S.loaded.kc=true;ready();render()},fail));
+  unsubs.push(B.db.doc('arisan/pengaturan').onSnapshot(s=>{S.cfg=s.exists?s.data():null;pendOf('cfg',s);S.loaded.cfg=true;ready();render()},fail));
+  unsubs.push(B.db.doc('arisan/peserta').onSnapshot(s=>{S.peserta=s.exists?pesertaFrom(s.data()):[];pendOf('ps',s);S.loaded.ps=true;ready();render()},fail));
+  unsubs.push(B.db.collection('bulan').onSnapshot(qs=>{const b={};for(const d of qs.docs)b[d.id]=d.data();S.braw=b;pendOf('bl',qs);compose();S.loaded.bl=true;ready();render()},fail));
+  unsubs.push(B.db.collection('kocokan').onSnapshot(qs=>{const b={};for(const d of qs.docs)b[d.id]=d.data();S.kocok=b;pendOf('kc',qs);compose();S.loaded.kc=true;ready();render()},fail));
   unsubs.push(B.db.doc('publik/info').onSnapshot(s=>{S.info=s.exists?s.data():null;S.loaded.info=true;ready()},()=>{}));
   unsubs.push(B.db.collection('pengurus').onSnapshot(qs=>{S.pengurus=qs.docs.map(d=>({email:d.id,...d.data()}));render()},()=>{}));
 }

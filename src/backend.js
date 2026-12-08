@@ -7,7 +7,7 @@ import {
 } from 'firebase/auth';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, serverTimestamp
+  doc, collection, setDoc, deleteDoc, getDoc, onSnapshot, serverTimestamp, increment, deleteField
 } from 'firebase/firestore';
 
 // Konfigurasi aplikasi web Firebase (proyek arisan-2026). Ini bukan rahasia:
@@ -37,12 +37,13 @@ export function createBackend() {
     set: (v, merge = true) => setDoc(doc(fs, p), v, { merge }),
     delete: () => deleteDoc(doc(fs, p)),
     get: () => getDoc(doc(fs, p)).then(wrapDoc),
-    onSnapshot: (cb, err) => onSnapshot(doc(fs, p), s => cb(wrapDoc(s)), err),
+    onSnapshot: (cb, err) => onSnapshot(doc(fs, p), { includeMetadataChanges: true }, s => cb(wrapDoc(s)), err),
   });
   const C = p => ({
-    onSnapshot: (cb, err) => onSnapshot(collection(fs, p), s => cb({ docs: s.docs.map(wrapDoc), metadata: s.metadata }), err),
+    onSnapshot: (cb, err) => onSnapshot(collection(fs, p), { includeMetadataChanges: true }, s => cb({ docs: s.docs.map(wrapDoc), metadata: s.metadata }), err),
   });
-  const db = { doc: D, collection: C, ts: () => serverTimestamp() };
+  // ts: jam server; inc: tambah/kurang dihitung di server (aman bila dua HP menekan bersamaan); del: hapus satu kolom
+  const db = { doc: D, collection: C, ts: () => serverTimestamp(), inc: n => increment(n), del: () => deleteField() };
 
   const who = u => u && { email: u.email, emailVerified: u.emailVerified };
   const A = {

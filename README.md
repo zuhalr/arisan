@@ -25,8 +25,8 @@ Aturan keamanan: edit `firestore.rules`, salin ke Firebase console → Firestore
 
 ## Struktur data (Firestore)
 - `arisan/pengaturan` — nama, iuran, hadiah, perBulan, konsumsi, mulai, tuanRumah, modeTR, kasPersen
-- `arisan/peserta` — `list[]` {id, nama, aktif, mulai, keluar?}
-- `bulan/YYYY-MM` — hanya pengurus: `bayar{id:{c,t,n?}}`, `keluar[]` {k, j}, `catatan`
+- `arisan/peserta` — `p{id:{nama, aktif, mulai, keluar?}}` (per orang, sejak 8 Des 2026; `list[]` lama ditolak aturan). Id peserta baru acak (`p` + waktu + acak) supaya dua HP tidak bentrok.
+- `bulan/YYYY-MM` — hanya pengurus: `bayar{id:{c,t,n?}}` (tombol + / − memakai increment di server), `pengeluaran{id:{k,j,u}}` (per baris; `keluar[]` lama ditolak aturan), `catatan`
 - `kocokan/YYYY-MM` — boleh dibaca siapa saja: `menang[]` (urut Arisan 1…n; [0] = tuan rumah), `jumlah?`, `tempat?`, `sah{id:{t,oleh,ulang}}` (kapan, siapa mengesahkan, berapa kali dikocok ulang), `batal{id:{t,oleh}}`
 - `publik/info` — salinan untuk kocokan tanpa login (ditulis otomatis oleh aplikasi pengurus): nama, perBulan, tuanRumah, modeTR, mulai, `peserta[]` {id, nama, aktif}, `ids[]` (aktif), `sudah[]` (sudah dapat)
 - `pengurus/{email}` — {peran: pengurus|admin}
