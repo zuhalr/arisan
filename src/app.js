@@ -16,8 +16,8 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 const merge=(a,b)=>{if(!isObj(b))return b==null?a:b;const o=isObj(a)?{...a}:{};for(const k in b)o[k]=merge(o[k],b[k]);return o};
 const ls={get(k,d){try{const v=localStorage.getItem('arisan.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('arisan.'+k,JSON.stringify(v))}catch(e){}}};
-/* kocokan tanpa login dibuka sampai Rabu 9 Des 2026 pukul 24.00 WIB (harus sama dengan publikBuka() di firestore.rules) */
-const PUBLIK_SAMPAI=Date.UTC(2026,11,9,17,0,0);const publikBuka=()=>Date.now()<PUBLIK_SAMPAI;
+/* kocokan tanpa login: dibuka seterusnya (sama dengan publikBuka() di firestore.rules). Untuk menutup pada waktu tertentu: isi Date.UTC(...) */
+const PUBLIK_SAMPAI=Infinity;const publikBuka=()=>Date.now()<PUBLIK_SAMPAI;
 /* bulan k terkunci mulai tanggal 10 bulan berikutnya pukul 00.00 WIB; setelah itu hanya pemilik yang bisa mengubah (sama dengan terkunci() di firestore.rules) */
 const kunciDari=k=>{const i=idx(k)+1;return Date.UTC(Math.floor(i/12),i%12,10)-7*3600e3};
 const terkunci=k=>!S.owner&&Date.now()>=kunciDari(k);

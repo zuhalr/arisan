@@ -10,7 +10,8 @@ rules_version = '2';
 //     (pemenang, jumlah pemenang, tempat) boleh dibaca siapa saja.
 //   * Tanpa login hanya boleh MENAMBAH SATU pemenang di bulan berjalan (WIB), dicatat jamnya.
 //     Membatalkan, mengganti urutan, mengubah jumlah pemenang, menentukan tuan rumah: tetap pengurus.
-//   * Tertutup otomatis Rabu 9 Des 2026 pukul 24.00 WIB (fungsi publikBuka). Untuk membuka lagi: ubah tanggalnya.
+//   * Sejak 8 Des 2026 malam dibuka seterusnya (permintaan pemilik: admin arisan tidak memakai aplikasi).
+//     Untuk menutup: ubah publikBuka() menjadi return false; (atau batas tanggal) dan PUBLIK_SAMPAI di src/app.js.
 // - Sejak 8 Des 2026: bulan terkunci otomatis tanggal 10 bulan berikutnya (00.00 WIB); setelah itu hanya pemilik
 //   yang bisa mengubahnya. Pengaturan (dan memulihkan cadangan, yang menimpa bulan lama) hanya pemilik.
 // - cadangan/{YYYY-MM-DD}: salinan harian, dibuat otomatis oleh aplikasi pengurus, tidak bisa diubah/dihapus
@@ -87,8 +88,9 @@ service cloud.firestore {
     // ---- Kocokan tanpa login ----
     function idBulan(k) { return k.matches('^[0-9]{4}-[0-9]{2}$'); }
 
-    // Kocokan tanpa login dibuka sampai Rabu 9 Des 2026 pukul 24.00 WIB (= Kamis 10 Des 00.00 WIB = 9 Des 17.00 UTC)
-    function publikBuka() { return request.time < timestamp.date(2026, 12, 9) + duration.value(17, 'h'); }
+    // Kocokan tanpa login: dibuka seterusnya. Contoh menutup pada tanggal tertentu (WIB):
+    //   return request.time < timestamp.date(2027, 1, 1) - duration.value(7, 'h');
+    function publikBuka() { return true; }
 
     // true bila k (YYYY-MM) adalah bulan berjalan menurut waktu Jakarta (UTC+7)
     function bulanIni(k) {
