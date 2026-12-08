@@ -8,8 +8,10 @@ rules_version = '2';
 // - Kocokan terbuka tanpa login (sejak 8 Des 2026, atas permintaan pemilik):
 //   * publik/info (nama arisan, jumlah pemenang, daftar nama peserta) dan kocokan/{bulan}
 //     (pemenang, jumlah pemenang, tempat) boleh dibaca siapa saja.
-//   * Tanpa login hanya boleh MENAMBAH SATU pemenang di bulan berjalan (WIB), dicatat jamnya.
-//     Membatalkan, mengganti urutan, mengubah jumlah pemenang, menentukan tuan rumah: tetap pengurus.
+//   * Tanpa login boleh (bulan berjalan WIB; tuan rumah & jumlah juga bulan depan), semuanya dicatat jamnya:
+//     menambah SATU pemenang, menentukan tuan rumah (Arisan 1) bulan yang masih kosong, membatalkan SATU
+//     pemenang, mengubah jumlah pemenang (sejak 8 Des 2026 malam: admin arisan tidak memakai login).
+//     Mengganti urutan, mengubah bulan lain, dan semua data iuran/kas/peserta: tetap pengurus.
 //   * Sejak 8 Des 2026 malam dibuka seterusnya (permintaan pemilik: admin arisan tidak memakai aplikasi).
 //     Untuk menutup: ubah publikBuka() menjadi return false; (atau batas tanggal) dan PUBLIK_SAMPAI di src/app.js.
 // - Sejak 8 Des 2026: bulan terkunci otomatis tanggal 10 bulan berikutnya (00.00 WIB); setelah itu hanya pemilik
@@ -99,13 +101,24 @@ service cloud.firestore {
       return int(p[0]) == t.year() && int(p[1]) == t.month();
     }
 
+    function bulanDepan(k) {
+      let t = request.time + duration.value(7, 'h');
+      let p = k.split('-');
+      return int(p[0]) == (t.month() == 12 ? t.year() + 1 : t.year()) && int(p[1]) == (t.month() == 12 ? 1 : t.month() + 1);
+    }
+    function infoPublik() { return get(/databases/$(database)/documents/publik/info).data; }
+    function sahAnon(sah, id) {
+      return sah[id].keys().hasOnly(['t', 'oleh', 'ulang']) && sah[id].get('ulang', 0) is int
+        && sah[id].t == request.time && sah[id].oleh == 'tanpa login';
+    }
+
     // Tanpa login: tambah tepat satu pemenang di akhir daftar, tanpa mengubah yang lain.
     function tambahSatuPemenang(k) {
-      let info = get(/databases/$(database)/documents/publik/info).data;
+      let info = infoPublik();
       let lama = resource.data.get('menang', []);
       let baru = request.resource.data.get('menang', []);
       let n = lama.size();
-      let id = baru[baru.size() - 1];
+      let id = baru.size() > 0 ? baru[baru.size() - 1] : '';
       let sah = request.resource.data.get('sah', {});
       return bulanIni(k)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['menang', 'sah'])
@@ -114,7 +127,6 @@ service cloud.firestore {
         && id is string
         && !(id in lama)
         && id in info.ids
-        && !(id in info.get('sudah', []))
         && baru.size() <= resource.data.get('jumlah', info.perBulan)
         && (n > 0 || info.tuanRumah == false)
         && sah.diff(resource.data.get('sah', {})).affectedKeys().hasOnly([id])
@@ -122,6 +134,55 @@ service cloud.firestore {
         && sah[id].get('ulang', 0) is int
         && sah[id].t == request.time
         && sah[id].oleh == 'tanpa login';
+    }
+
+    // Tanpa login: tentukan tuan rumah (Arisan 1) untuk bulan ini/bulan depan yang belum ada pemenangnya.
+    function tuanRumahUpdate(k) {
+      let baru = request.resource.data.get('menang', []);
+      let sah = request.resource.data.get('sah', {});
+      return (bulanIni(k) || bulanDepan(k))
+        && resource.data.get('menang', []).size() == 0
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['menang', 'sah'])
+        && baru.size() == 1 && baru[0] is string && baru[0] in infoPublik().ids
+        && sah.diff(resource.data.get('sah', {})).affectedKeys().hasOnly([baru[0]])
+        && sahAnon(sah, baru[0]);
+    }
+    function tuanRumahCreate(k) {
+      let baru = request.resource.data.get('menang', []);
+      let sah = request.resource.data.get('sah', {});
+      return (bulanIni(k) || bulanDepan(k))
+        && request.resource.data.keys().hasOnly(['menang', 'sah'])
+        && baru.size() == 1 && baru[0] is string && baru[0] in infoPublik().ids
+        && sah.keys().hasOnly([baru[0]]) && sahAnon(sah, baru[0]);
+    }
+    // Tanpa login: batalkan tepat satu pemenang (urutan sisanya tetap), dicatat jamnya.
+    function batalkanSatu(k) {
+      let lama = resource.data.get('menang', []);
+      let baru = request.resource.data.get('menang', []);
+      let hilang = lama.removeAll(baru);
+      let batal = request.resource.data.get('batal', {});
+      let sah = request.resource.data.get('sah', {});
+      return (bulanIni(k) || bulanDepan(k))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['menang', 'batal', 'sah'])
+        && baru.size() == lama.size() - 1 && hilang.size() == 1
+        && baru == lama.removeAll(hilang)
+        && batal.diff(resource.data.get('batal', {})).affectedKeys().hasOnly([hilang[0]])
+        && batal[hilang[0]].keys().hasOnly(['t', 'oleh'])
+        && batal[hilang[0]].t == request.time && batal[hilang[0]].oleh == 'tanpa login'
+        && sah.diff(resource.data.get('sah', {})).affectedKeys().hasOnly([hilang[0]])
+        && !(hilang[0] in sah);
+    }
+    // Tanpa login: ubah jumlah pemenang (1–30, tidak kurang dari yang sudah keluar).
+    function ubahJumlah(k) {
+      let j = request.resource.data.get('jumlah', 0);
+      return (bulanIni(k) || bulanDepan(k))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['jumlah'])
+        && j is int && j >= 1 && j <= 30 && j >= resource.data.get('menang', []).size();
+    }
+    function jumlahCreate(k) {
+      let j = request.resource.data.get('jumlah', 0);
+      return (bulanIni(k) || bulanDepan(k))
+        && request.resource.data.keys().hasOnly(['jumlah']) && j is int && j >= 1 && j <= 30;
     }
 
     match /publik/{doc} {
@@ -132,7 +193,10 @@ service cloud.firestore {
     match /kocokan/{bulan} {
       allow read: if publikBuka() || isPengurus();
       allow write: if bolehUbahBulan(bulan);
-      allow update: if request.auth == null && publikBuka() && idBulan(bulan) && tambahSatuPemenang(bulan);
+      allow update: if request.auth == null && publikBuka() && idBulan(bulan)
+        && (tambahSatuPemenang(bulan) || tuanRumahUpdate(bulan) || batalkanSatu(bulan) || ubahJumlah(bulan));
+      allow create: if request.auth == null && publikBuka() && idBulan(bulan)
+        && (tuanRumahCreate(bulan) || jumlahCreate(bulan));
     }
   }
 }

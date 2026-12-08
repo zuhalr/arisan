@@ -122,7 +122,7 @@ function drawSlips(n){const show=Math.min(n,30);if(show===slipN)return;slipN=sho
   $('#slips').innerHTML=h}
 
 function drawKocok(){
-  const c=cfg(),k=S.M,m=mon(k),menang=m.menang||[],q=quota(k),pool=eligible(),w=wins(),nk=nextK(k),tg=target(k),ro=roM(k),host=c.tuanRumah,live=(S.canWrite&&!terkunci(tg?tg.k:k))||(S.publik&&publikBuka()&&!!tg&&tg.k===today),sah=m.sah||{};
+  const c=cfg(),k=S.M,m=mon(k),menang=m.menang||[],q=quota(k),pool=eligible(),w=wins(),nk=nextK(k),tg=target(k),ro=S.publik?!(publikBuka()&&(k===today||k===nextK(today))):roM(k),host=c.tuanRumah,live=(S.canWrite&&!terkunci(tg?tg.k:k))||(S.publik&&publikBuka()&&!!tg&&tg.k===today),sah=m.sah||{};
   drawSlips(pool.length);
   $('#kTitle').textContent='Kocokan '+lab(k);
   const tp=tempatOf(k);
@@ -183,16 +183,20 @@ $('#kActs').addEventListener('click',e=>{const b=e.target.closest('button');if(!
     else saveMonth(t.k,{menang:arr,sah:{[id]:rec}});
     toast((p?p.nama:'Pemenang')+(t.host?' jadi tuan rumah '+lab(t.k)+' (Arisan 1)':' disahkan jadi Arisan ke-'+arr.length))}});
 const ukey=t=>'ulang.'+(t?t.k+'.'+t.no:'');
-function setQ(d){const k=S.M,n=(mon(k).menang||[]).length,v=Math.min(12,Math.max(1,n,quota(k)+d));saveMonth(k,{jumlah:v});toast(`Pemenang ${lab(k)}: ${v} orang`)}
+/* simpan hasil kocokan: pengurus lewat saveMonth; tanpa login langsung ke kocokan/{bulan} (dibatasi aturan) */
+const who=()=>S.publik?'tanpa login':S.user.email;
+function saveK(k,patch){if(!S.publik){saveMonth(k,patch);return}
+  B.db.doc('kocokan/'+k).set(patch,true).catch(e=>toast(e&&e.code==='permission-denied'?'Gagal menyimpan: data kocokan sudah berubah atau bulan ini tidak bisa diubah tanpa login.':'Gagal menyimpan ('+(e&&e.code||'galat')+'). Coba lagi.'));render()}
+function setQ(d){const k=S.M,n=(mon(k).menang||[]).length,v=Math.min(12,Math.max(1,n,quota(k)+d));saveK(k,{jumlah:v});toast(`Pemenang ${lab(k)}: ${v} orang`)}
 $('#qMinus').addEventListener('click',()=>setQ(-1));$('#qPlus').addEventListener('click',()=>setQ(1));
 let armed=null;
 function confirmTap(b,id,txt){if(armed===id){armed=null;return true}armed=id;b.textContent=txt||'yakin? ketuk lagi';setTimeout(()=>{if(armed===id){armed=null;render()}},4000);return false}
 $('#slots').addEventListener('submit',e=>{e.preventDefault();const f=e.target,kk=f.dataset.tr,id=f.id.value;if(!id)return;const arr=[...(mon(kk).menang||[])];
-  if(arr.length){toast('Arisan 1 '+lab(kk)+' sudah terisi');S.trEdit=null;render();return}S.trEdit=null;document.activeElement?.blur();saveMonth(kk,{menang:[id],sah:{[id]:{t:B.db.ts(),oleh:S.user.email}}});toast((byId(id)?.nama||'Peserta')+' jadi tuan rumah '+lab(kk)+' (Arisan 1)')});
+  if(arr.length){toast('Arisan 1 '+lab(kk)+' sudah terisi');S.trEdit=null;render();return}S.trEdit=null;document.activeElement?.blur();saveK(kk,{menang:[id],sah:{[id]:{t:B.db.ts(),oleh:who()}}});toast((byId(id)?.nama||'Peserta')+' jadi tuan rumah '+lab(kk)+' (Arisan 1)')});
 $('#slots').addEventListener('click',e=>{const t=e.target.closest('[data-trset]');if(t){S.trEdit=t.dataset.trset;drawKocok();setTimeout(()=>document.querySelector('#slots .trf select')?.focus(),30);return}
   if(e.target.closest('[data-trcancel]')){S.trEdit=null;document.activeElement?.blur();drawKocok();return}
   const b=e.target.closest('[data-undo]');if(!b)return;const[k,i]=b.dataset.undo.split('|');
-  if(!confirmTap(b,'undo'+b.dataset.undo))return;const arr=[...(mon(k).menang||[])],gone=arr.splice(+i,1)[0];saveMonth(k,{menang:arr,...(gone?{batal:{[gone]:{t:B.db.ts(),oleh:S.user.email}}}:{})});toast('Dibatalkan, nama kembali ke gelas')});
+  if(!confirmTap(b,'undo'+b.dataset.undo))return;const arr=[...(mon(k).menang||[])],gone=arr.splice(+i,1)[0];if(!gone)return;saveK(k,{menang:arr,batal:{[gone]:{t:B.db.ts(),oleh:who()}},sah:{[gone]:B.db.del()}});toast('Dibatalkan, nama kembali ke gelas')});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||S.busy)return;const set=S.absent[S.M]||(S.absent[S.M]=new Set());
   set.has(b.dataset.id)?set.delete(b.dataset.id):set.add(b.dataset.id);render()});
 $('#optPaid').addEventListener('change',e=>{S.onlyPaid=e.target.checked;ls.set('onlyPaid',S.onlyPaid);render()});
@@ -313,6 +317,28 @@ $('#dlXlsx').addEventListener('click',async e=>{const b=e.currentTarget;b.disabl
     const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(iur),'Iuran');X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(pem),'Pemenang');X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(kk),'Kas');
     offer(c.nama+' - rekap '+sLab(last)+'.xlsx',new Blob([X.write(wb,{type:'array',bookType:'xlsx'})]))}
   catch(err){toast('Gagal menyiapkan Excel')}b.disabled=false;b.textContent='Unduh rekap Excel'});
+/* template Excel iuran bulan berikutnya: status s.d. bulan yang dipilih + kolom isian Cash/Transfer dengan rumus */
+async function dlTemplate(b){const t0=b.textContent;b.disabled=true;b.textContent='Menyiapkan…';
+  try{const X=await loadXLSX(),c=cfg(),k=S.M,nk=nextK(k),sal=saldo(k),I=c.iuran,ps=sorted().filter(p=>owes(p,nk));
+    const dibuat=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'});
+    const head=[[c.nama+' — template iuran '+lab(nk)],['Iuran per bulan '+rp(I)+'. Status dihitung dari semua pembayaran sampai '+lab(k)+' (data per '+dibuat+').'],
+      ['Isi kolom Cash atau Transfer saat iuran '+lab(nk)+' diterima. Total bayar, Sisa, dan Keterangan terisi otomatis.'],[]];
+    const r0=head.length+2,rows=[['No','Nama','Status s.d. '+lab(k),'Kurang s.d. '+lab(k),'Titipan','Wajib '+lab(nk),'Cash','Transfer','Total bayar','Sisa','Keterangan','Catatan']];
+    let nL=0,nK=0,nT=0,tK=0,tT=0,tW=0;
+    ps.forEach((p,i)=>{const s=sal[p.id]||0,kur=Math.max(0,-s),tit=Math.max(0,s),waj=Math.max(0,I-s),r=r0+i;s<0?(nK++,tK+=kur):s>0?(nT++,tT+=tit):nL++;tW+=waj;
+      rows.push([i+1,p.nama,s<0?'Kurang '+rp(kur):s>0?'Titipan '+rp(tit):'Lunas',kur,tit,waj,null,null,{t:'n',f:`G${r}+H${r}`},{t:'n',f:`F${r}-I${r}`},
+        {t:'s',f:`IF(F${r}=0,IF(I${r}=0,"Lunas (titipan)","Lebih"),IF(I${r}=0,"Belum bayar",IF(J${r}>0,"Kurang",IF(J${r}<0,"Lebih","Lunas"))))`},null])});
+    const rl=r0+Math.max(ps.length,1)-1,sum=col=>({t:'n',f:`SUM(${col}${r0}:${col}${rl})`});
+    rows.push([null,'TOTAL',null,sum('D'),sum('E'),sum('F'),sum('G'),sum('H'),sum('I'),sum('J'),null,null]);
+    const ws=X.utils.aoa_to_sheet([...head,...rows]);
+    ws['!cols']=[5,28,24,16,12,14,12,12,13,12,16,24].map(wch=>({wch}));ws['!merges']=[0,1,2].map(r=>({s:{r,c:0},e:{r,c:11}}));ws['!autofilter']={ref:`A${r0-1}:L${rl}`};
+    for(let r=r0;r<=rl+1;r++)for(const col of 'DEFGHIJ'){const cell=ws[col+r];if(cell)cell.z='#,##0'}
+    const sm=[['Ringkasan template '+lab(nk)],[],['Peserta wajib bayar '+lab(nk),ps.length],['Lunas s.d. '+lab(k),nL],['Kurang s.d. '+lab(k)+' (orang)',nK],['Total kurang',tK],['Titipan (orang)',nT],['Total titipan',tT],['Total wajib '+lab(nk),tW],[],['Dibuat dari aplikasi '+c.nama+', data per '+dibuat]];
+    const ws2=X.utils.aoa_to_sheet(sm);ws2['!cols']=[{wch:34},{wch:16}];for(const r of[6,8,9]){const cell=ws2['B'+r];if(cell)cell.z='#,##0'}
+    const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Iuran '+sLab(nk));X.utils.book_append_sheet(wb,ws2,'Ringkasan');
+    offer(c.nama+' - template iuran '+nk+'.xlsx',new Blob([X.write(wb,{type:'array',bookType:'xlsx'})]));toast('Template '+lab(nk)+' siap diunduh')}
+  catch(err){toast('Gagal menyiapkan template Excel')}b.disabled=false;b.textContent=t0}
+for(const id of['#dlTpl','#dlTpl2'])$(id).addEventListener('click',e=>dlTemplate(e.currentTarget));
 function backupObj(){const bulan={};for(const k of months()){const m=mon(k);if(Object.keys(m).length)bulan[k]=m}return{versi:1,cfg:cfg(),peserta:plist(),bulan}}
 $('#dlJson').addEventListener('click',()=>offer('arisan-cadangan-'+todayD()+'.json',JSON.stringify(backupObj(),null,1)));
 $('#bkGet').addEventListener('click',e=>busyBtn(e.currentTarget,async()=>{const d=$('#bkDate').value;if(!d)return;

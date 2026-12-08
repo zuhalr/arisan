@@ -160,6 +160,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
     <input class="in" id="iSearch" type="search" placeholder="Cari nama peserta…" aria-label="Cari nama">
     <div class="seg" id="iFilter"><button data-f="all" aria-pressed="true">Semua</button><button data-f="bad" aria-pressed="false">Belum lunas</button><button data-f="ok" aria-pressed="false">Lunas</button></div>
     <button class="btn" id="iCopy">Salin daftar belum lunas</button>
+    <button class="btn" id="dlTpl">Template Excel bulan depan</button>
   </div>
   <p class="mute">Ketuk <b>Cash</b> atau <b>TF</b> saat iuran diterima (Rp100.000 per ketuk), pakai + / − untuk bayar dobel atau tunggakan. Status dihitung dari seluruh pembayaran sejak awal, jadi titipan dan tunggakan bulan lalu ikut terhitung.</p>
   <div id="iList"></div>
@@ -230,7 +231,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:f
   </form>
   <h3>Unduh &amp; cadangan</h3>
   <p class="mute">Rekap Excel berisi lembar Iuran (per peserta per bulan), Pemenang, dan Kas. Cadangan .json bisa dipakai untuk memulihkan semua data.</p>
-  <div class="acts"><button class="btn pri" id="dlXlsx">Unduh rekap Excel</button><button class="btn" id="dlJson">Unduh cadangan (.json)</button>
+  <div class="acts"><button class="btn pri" id="dlXlsx">Unduh rekap Excel</button><button class="btn" id="dlTpl2">Template Excel bulan depan</button><button class="btn" id="dlJson">Unduh cadangan (.json)</button>
     <span id="restoreWrap"><label class="btn" for="upJson">Pulihkan dari cadangan…</label><input type="file" id="upJson" accept=".json,application/json" hidden></span></div>
   <div id="bkWrap" hidden style="margin-top:16px"><p class="mute" style="margin:0 0 8px">Cadangan otomatis dibuat sekali sehari saat aplikasi pengurus dibuka. Pilih tanggal untuk mengunduhnya, lalu pulihkan lewat tombol di atas bila perlu.</p>
     <div class="acts"><input class="in" type="date" id="bkDate" aria-label="Tanggal cadangan" style="max-width:200px"><button class="btn" id="bkGet">Unduh cadangan tanggal ini</button></div></div>
@@ -317,7 +318,7 @@ body.locked{overflow:hidden}
 }
 @media(min-width:601px) and (max-width:860px){.tabs{scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{padding:0 11px;gap:6px}}
 </style>
-<script type="module" src="app.js?v=6d172a85b0"></script>
+<script type="module" src="app.js?v=a69c4d1174"></script>
 
 </body>
 </html>
