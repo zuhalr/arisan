@@ -317,26 +317,33 @@ $('#dlXlsx').addEventListener('click',async e=>{const b=e.currentTarget;b.disabl
     const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(iur),'Iuran');X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(pem),'Pemenang');X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(kk),'Kas');
     offer(c.nama+' - rekap '+sLab(last)+'.xlsx',new Blob([X.write(wb,{type:'array',bookType:'xlsx'})]))}
   catch(err){toast('Gagal menyiapkan Excel')}b.disabled=false;b.textContent='Unduh rekap Excel'});
-/* template Excel iuran bulan berikutnya: status s.d. bulan yang dipilih + kolom isian Cash/Transfer dengan rumus */
+/* template Excel bulan berikutnya, format sama dengan Excel arisan (sheet per bulan: NO., NAMA, CASH, TRANSFER, KEKURANGAN, bulan berikutnya) */
+const EXJS='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',EXJS_SRI='sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz';
+function loadExcelJS(){return window.ExcelJS?Promise.resolve(window.ExcelJS):new Promise((res,rej)=>{const s=document.createElement('script');s.src=EXJS;s.integrity=EXJS_SRI;s.crossOrigin='anonymous';s.onload=()=>res(window.ExcelJS);s.onerror=rej;document.head.appendChild(s)})}
+const SINGK=['JAN','FEB','MAR','APR','MEI','JUNI','JULI','AUG','SEPT','OKT','NOV','DES'];
 async function dlTemplate(b){const t0=b.textContent;b.disabled=true;b.textContent='Menyiapkan…';
-  try{const X=await loadXLSX(),c=cfg(),k=S.M,nk=nextK(k),sal=saldo(k),I=c.iuran,ps=sorted().filter(p=>owes(p,nk));
-    const dibuat=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'});
-    const head=[[c.nama+' — template iuran '+lab(nk)],['Iuran per bulan '+rp(I)+'. Status dihitung dari semua pembayaran sampai '+lab(k)+' (data per '+dibuat+').'],
-      ['Isi kolom Cash atau Transfer saat iuran '+lab(nk)+' diterima. Total bayar, Sisa, dan Keterangan terisi otomatis.'],[]];
-    const r0=head.length+2,rows=[['No','Nama','Status s.d. '+lab(k),'Kurang s.d. '+lab(k),'Titipan','Wajib '+lab(nk),'Cash','Transfer','Total bayar','Sisa','Keterangan','Catatan']];
-    let nL=0,nK=0,nT=0,tK=0,tT=0,tW=0;
-    ps.forEach((p,i)=>{const s=sal[p.id]||0,kur=Math.max(0,-s),tit=Math.max(0,s),waj=Math.max(0,I-s),r=r0+i;s<0?(nK++,tK+=kur):s>0?(nT++,tT+=tit):nL++;tW+=waj;
-      rows.push([i+1,p.nama,s<0?'Kurang '+rp(kur):s>0?'Titipan '+rp(tit):'Lunas',kur,tit,waj,null,null,{t:'n',f:`G${r}+H${r}`},{t:'n',f:`F${r}-I${r}`},
-        {t:'s',f:`IF(F${r}=0,IF(I${r}=0,"Lunas (titipan)","Lebih"),IF(I${r}=0,"Belum bayar",IF(J${r}>0,"Kurang",IF(J${r}<0,"Lebih","Lunas"))))`},null])});
-    const rl=r0+Math.max(ps.length,1)-1,sum=col=>({t:'n',f:`SUM(${col}${r0}:${col}${rl})`});
-    rows.push([null,'TOTAL',null,sum('D'),sum('E'),sum('F'),sum('G'),sum('H'),sum('I'),sum('J'),null,null]);
-    const ws=X.utils.aoa_to_sheet([...head,...rows]);
-    ws['!cols']=[5,28,24,16,12,14,12,12,13,12,16,24].map(wch=>({wch}));ws['!merges']=[0,1,2].map(r=>({s:{r,c:0},e:{r,c:11}}));ws['!autofilter']={ref:`A${r0-1}:L${rl}`};
-    for(let r=r0;r<=rl+1;r++)for(const col of 'DEFGHIJ'){const cell=ws[col+r];if(cell)cell.z='#,##0'}
-    const sm=[['Ringkasan template '+lab(nk)],[],['Peserta wajib bayar '+lab(nk),ps.length],['Lunas s.d. '+lab(k),nL],['Kurang s.d. '+lab(k)+' (orang)',nK],['Total kurang',tK],['Titipan (orang)',nT],['Total titipan',tT],['Total wajib '+lab(nk),tW],[],['Dibuat dari aplikasi '+c.nama+', data per '+dibuat]];
-    const ws2=X.utils.aoa_to_sheet(sm);ws2['!cols']=[{wch:34},{wch:16}];for(const r of[6,8,9]){const cell=ws2['B'+r];if(cell)cell.z='#,##0'}
-    const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Iuran '+sLab(nk));X.utils.book_append_sheet(wb,ws2,'Ringkasan');
-    offer(c.nama+' - template iuran '+nk+'.xlsx',new Blob([X.write(wb,{type:'array',bookType:'xlsx'})]));toast('Template '+lab(nk)+' siap diunduh')}
+  try{const E=await loadExcelJS(),c=cfg(),k=S.M,nk=nextK(k),nn=nextK(nk),I=c.iuran,sal=saldo(k),ps=sorted().filter(p=>owes(p,nk));
+    const RP='_-[$Rp-3809]* #,##0.00_-;\\-[$Rp-3809]* #,##0.00_-;_-[$Rp-3809]* "-"??_-;_-@_-',thin={style:'thin'},bd={top:thin,left:thin,bottom:thin,right:thin},ar={name:'Arial',size:10};
+    const wb=new E.Workbook(),ws=wb.addWorksheet(SINGK[idx(nk)%12]);
+    ws.columns=[{width:6},{width:22},{width:20.1},{width:18.3},{width:14.3},{width:13.7},{width:30}];
+    ['NO.','NAMA','CASH','TRANSFER','KEKURANGAN',BLN[idx(nn)%12].toUpperCase()].forEach((v,i)=>{const x=ws.getRow(1).getCell(i+1);x.value=v;
+      x.font={...ar,bold:true,color:{argb:'FFFFFFFF'}};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF2E75B6'}};x.border=bd;x.alignment={horizontal:'center'}});
+    ps.forEach((p,i)=>{const r=ws.getRow(i+2),s0=sal[p.id]||0,kur=Math.max(0,-s0);
+      const a=r.getCell(1);a.value=i+1;a.font=ar;a.border=bd;a.alignment={horizontal:'center'};const n=r.getCell(2);n.value=p.nama;n.font=ar;n.border=bd;
+      r.getCell(3).numFmt=RP;r.getCell(4).numFmt=RP;
+      if(kur>0){r.getCell(5).value=Math.ceil(kur/I);if(kur%I)r.getCell(7).value='kurang '+rp(kur)}
+      if(s0>0)r.getCell(7).value='titipan '+rp(s0)+(s0>=I?', '+BLN[idx(nk)%12].toLowerCase()+' sudah lunas':'')});
+    const L=ps.length+8,J=L+1,T=J+2,A0=T+3,win=mon(nk).menang||[],q=quota(nk),K=A0+q,SU=K+1,SA=SU+3,KS=SA+2,set=(a,v,f)=>{const x=ws.getCell(a);x.value=v;if(f)x.numFmt=f};
+    set('C'+L,'cash',RP);set('D'+L,'transfer',RP);set('E'+L,'kurang');
+    set('B'+J,'JUMLAH');for(const col of'CDEF')set(col+J,{formula:`SUM(${col}2:${col}${L})`},col==='C'||col==='D'?RP:null);
+    set('B'+T,'TOTAL');set('C'+T,{formula:`C${J}+D${J}`},RP);set('D'+T,{formula:`((${ps.length}+E${J})*${I})`},RP);
+    for(let i=0;i<q;i++){const id=win[i];set('B'+(A0+i),'ARISAN '+(i+1)+' '+(id?(byId(id)?.nama||''):''));set('C'+(A0+i),c.hadiah,RP)}
+    set('B'+K,'KONSUMSI');set('C'+K,(+c.konsumsi||0)*ps.length,RP);set('C'+SU,{formula:`SUM(C${A0}:C${K})`},RP);
+    set('B'+SA,'SALDO');set('C'+SA,{formula:`C${T}-C${SU}-C${SU+1}-C${SU+2}`},RP);
+    set('B'+KS,'KAS');set('C'+KS,{formula:+c.kasPersen===10?`C${T}/10`:`C${T}*${+c.kasPersen||0}/100`},RP);
+    const host=win[0]&&byId(win[0]);set('B'+(KS+2),'Bulan '+BLN[idx(nk)%12].toLowerCase()+' di '+(mon(nk).tempat||('rumah '+(host?host.nama:''))));
+    const buf=await wb.xlsx.writeBuffer();
+    offer(c.nama+' - template '+SINGK[idx(nk)%12]+' '+nk.slice(0,4)+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));toast('Template '+lab(nk)+' siap diunduh')}
   catch(err){toast('Gagal menyiapkan template Excel')}b.disabled=false;b.textContent=t0}
 for(const id of['#dlTpl','#dlTpl2'])$(id).addEventListener('click',e=>dlTemplate(e.currentTarget));
 function backupObj(){const bulan={};for(const k of months()){const m=mon(k);if(Object.keys(m).length)bulan[k]=m}return{versi:1,cfg:cfg(),peserta:plist(),bulan}}
