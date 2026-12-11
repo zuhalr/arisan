@@ -332,7 +332,8 @@ async function dlTemplate(b){const t0=b.textContent;b.disabled=true;b.textConten
       const a=r.getCell(1);a.value=i+1;a.font=ar;a.border=bd;a.alignment={horizontal:'center'};const n=r.getCell(2);n.value=p.nama;n.font=ar;n.border=bd;
       r.getCell(3).numFmt=RP;r.getCell(4).numFmt=RP;
       if(kur>0){r.getCell(5).value=Math.ceil(kur/I);if(kur%I)r.getCell(7).value='kurang '+rp(kur)}
-      if(s0>0)r.getCell(7).value='titipan '+rp(s0)+(s0>=I?', '+BLN[idx(nk)%12].toLowerCase()+' sudah lunas':'')});
+      if(s0>0)r.getCell(7).value='titipan '+rp(s0)+(s0>=I?', '+BLN[idx(nk)%12].toLowerCase()+' sudah lunas':'');
+      const pb=(mon(nk).bayar||{})[p.id];if(pb){if(pb.c>0)r.getCell(3).value=pb.c;if(pb.t>0)r.getCell(4).value=pb.t;if(pb.n)r.getCell(7).value=pb.n}});
     const L=ps.length+8,J=L+1,T=J+2,A0=T+3,win=mon(nk).menang||[],q=quota(nk),K=A0+q,SU=K+1,SA=SU+3,KS=SA+2,set=(a,v,f)=>{const x=ws.getCell(a);x.value=v;if(f)x.numFmt=f};
     set('C'+L,'cash',RP);set('D'+L,'transfer',RP);set('E'+L,'kurang');
     set('B'+J,'JUMLAH');for(const col of'CDEF')set(col+J,{formula:`SUM(${col}2:${col}${L})`},col==='C'||col==='D'?RP:null);
